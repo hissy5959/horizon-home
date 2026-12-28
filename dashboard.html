@@ -462,11 +462,20 @@ const total = Math.min(cardItems.length, 20);
 const p = pos % total;
 $('#cardDots').textContent = Array.from({length: total}, (_, k) => k === p ? '●' : '○').join('');
 }
-function setCardItems(items){
+function setCardItems(items, preserveCurrent=false){
 if (!items || !items.length) return;
+const previous=cardItems.length ? cardItems[(cardIdx-1+cardItems.length)%cardItems.length] : null;
 cardItems = items;
+const retained=preserveCurrent && previous ? cardItems.findIndex(i=>i.link===previous.link) : -1;
+if(retained>=0){
+  cardIdx=retained+1;
+  const total=Math.min(cardItems.length,20),p=retained%total;
+  $('#cardDots').textContent=Array.from({length:total},(_,k)=>k===p?'●':'○').join('');
+  if(!cardTimer&&cardItems.length>1) cardTimer=setInterval(showCard,10000);
+  return;
+}
 if (cardTimer) clearInterval(cardTimer);
-cardIdx = 0;
+cardTimer=null;cardIdx = 0;
 showCard();
 if (cardItems.length > 1) cardTimer = setInterval(showCard, 10000);
 }
@@ -493,20 +502,11 @@ const timer = setTimeout(()=> ctl.abort(), ms);
 try { return await fetch(url, { signal: ctl.signal, cache: 'no-store' }); }
 finally { clearTimeout(timer); }
 }
-async function fetchViaProxies(url){
+async function fetchViaProxies(url,ms=6500){
 const pubProxies = ['https://api.allorigins.win/raw?url=', 'https://api.codetabs.com/v1/proxy?quest='];
-const prefixes = CONFIG.newsProxyPrefix
-? [CONFIG.newsProxyPrefix, ...pubProxies]
-: pubProxies;
-// 中継を順番に試すと遅い中継に当たったとき何分もかかるため、
-// 全中継へ同時に取りに行き、最初に正しく届いたものを採用する（競争方式）。
-// 全部失敗したら少し置いてもう1周だけ試す。
-const enc = encodeURIComponent(url);
-for (let round = 0; round < 2; round++){
-const text = await raceProxies(prefixes, enc, 12000);
-if (text) return text;
-if (round < 1) await sleep(1500);
-}
+const prefixes = CONFIG.newsProxyPrefix ? [CONFIG.newsProxyPrefix,...pubProxies] : pubProxies;
+const text=await raceProxies(prefixes,encodeURIComponent(url),ms);
+if(text)return text;
 throw new Error('all proxies failed');
 }
 function raceProxies(prefixes, enc, ms){
@@ -530,21 +530,23 @@ fetch(p + enc, { signal: ctl.signal, cache: 'no-store' })
 });
 });
 }
-async function fetchFeed(feed){
-const text = await fetchViaProxies(feed.url);
+async function fetchFeed(feed,ms=6500){
+const text = await fetchViaProxies(feed.url,ms);
 const xml = new DOMParser().parseFromString(text, 'text/xml');
 const items = [];
 xml.querySelectorAll('item').forEach(it => {
 const title = it.querySelector('title')?.textContent?.trim();
 const link = it.querySelector('link')?.textContent?.trim();
-const date = new Date(it.querySelector('pubDate')?.textContent || 0);
-if (title && link) items.push({ title, link, date, cat: feed.key, label: feed.label});
+const rawDate=Date.parse(it.querySelector('pubDate')?.textContent||'');
+const date=new Date(Number.isFinite(rawDate)?rawDate:Date.now());
+if (title && safeHttpLink(link)) items.push({ title, link, date, cat: feed.key, label: feed.label});
 });
 const ex = NEWS_EXCLUDE[feed.key] || [];
 return items.filter(i =>!ex.some(w => i.title.includes(w)))
 .sort((a,b)=> b.date - a.date).slice(0, 12);
 }
-const NEWS_CACHE_KEY = 'hh-news-cache-v1';
+const NEWS_CACHE_KEY='hh-news-cache-v2';
+const newsBuckets={};let newsLoading=false;
 function safeHttpLink(value){
   try { const u = new URL(String(value)); return (u.protocol==='https:'||u.protocol==='http:') ? u.href : ''; } catch(e){return '';}
 }
@@ -561,47 +563,102 @@ function renderTicker(items){
   track.style.animationDuration=String(Math.max(40,items.length*6))+'s';
   track.dataset.loaded='1';
 }
+function normalizeNewsItem(i){
+ if(!i||typeof i.title!=='string'||!safeHttpLink(i.link))return null;
+ const t=Date.parse(i.date||'');
+ return {...i,date:new Date(Number.isFinite(t)?t:Date.now())};
+}
+function pickNews(){
+ const seen=new Set(), queues={};
+ NEWS_FEEDS.forEach(f=>{
+   queues[f.key]=(newsBuckets[f.key]?.items||[]).filter(i=>{
+     const key=i.title.replace(/[\s　・「」『』]/g,'').slice(0,30);
+     if(seen.has(key))return false;seen.add(key);return true;
+   }).slice();
+ });
+ const picked=[];
+ const take=k=>{if(!queues[k]?.length||picked.length>=40)return false;picked.push(queues[k].shift());return true;};
+ while(picked.length<40&&Object.values(queues).some(q=>q.length)){
+   for(const k of NEWS_PATTERN){
+     if(picked.length>=40)break;
+     if(!take(k))take('top')||take('kyoto')||NEWS_FEEDS.some(f=>take(f.key));
+   }
+ }
+ return picked;
+}
+function paintNews(){
+ const picked=pickNews();
+ if(!picked.length)return false;
+ renderTicker(picked);
+ setCardItems(picked,true);
+ try{localStorage.setItem(NEWS_CACHE_KEY,JSON.stringify(newsBuckets));}catch(e){}
+ return true;
+}
 function restoreNewsCache(){
-try {
-const cache = JSON.parse(localStorage.getItem(NEWS_CACHE_KEY) || 'null');
-if (cache && Array.isArray(cache.items) && cache.items.length){ renderTicker(cache.items); setCardItems(cache.items.map(i => ({ ...i, date: i.date ? new Date(i.date) : new Date() }))); }
-} catch(e) {}
+ try {
+   const cutoff=Date.now()-48*60*60*1000;
+   const saved=JSON.parse(localStorage.getItem(NEWS_CACHE_KEY)||'{}');
+   for(const f of NEWS_FEEDS){
+     const b=saved[f.key];
+     if(b&&b.at>cutoff&&Array.isArray(b.items)){
+       const items=b.items.map(normalizeNewsItem).filter(Boolean);
+       if(items.length)newsBuckets[f.key]={at:b.at,items};
+     }
+   }
+   if(!Object.keys(newsBuckets).length){
+     const legacy=JSON.parse(localStorage.getItem('hh-news-cache-v1')||'null');
+     if(legacy&&legacy.at>cutoff&&Array.isArray(legacy.items)){
+       for(const f of NEWS_FEEDS){
+         const items=legacy.items.filter(i=>i.cat===f.key).map(normalizeNewsItem).filter(Boolean);
+         if(items.length)newsBuckets[f.key]={at:legacy.at,items};
+       }
+     }
+   }
+   paintNews();
+ }catch(e){}
 }
 async function loadNews(){
-// 同時に取りに行くのは3フィードまで（各フィード内では中継同士が競争する）
-const results = new Array(NEWS_FEEDS.length);
-let cursor = 0;
-async function worker(){
-while (cursor < NEWS_FEEDS.length){
-const i = cursor++;
-try { results[i] = { status:'fulfilled', value: await fetchFeed(NEWS_FEEDS[i]) }; }
-catch(e){ results[i] = { status:'rejected', reason: e }; }
+ if(newsLoading)return;
+ newsLoading=true;
+ let timer=null, dirty=false;
+ function flush(){
+   if(timer!==null){clearTimeout(timer);timer=null;}
+   if(dirty){dirty=false;paintNews();}
+ }
+ function schedule(){
+   dirty=true;
+   // Cold launch: show the first successful feed immediately; batch later updates.
+   if(!cardItems.length)flush();
+   else if(timer===null)timer=setTimeout(flush,600);
+ }
+ async function batch(feeds,concurrency,timeout){
+   const failed=[];let cursor=0;
+   async function job(){
+     while(cursor<feeds.length){
+       const feed=feeds[cursor++];
+       try{
+         const items=await fetchFeed(feed,timeout);
+         if(!items.length){failed.push(feed);continue;}
+         newsBuckets[feed.key]={at:Date.now(),items};
+         schedule();
+       }catch(e){failed.push(feed);}
+     }
+   }
+   await Promise.all(Array.from({length:Math.min(concurrency,feeds.length)},()=>job()));
+   return failed;
+ }
+ try{
+   // Priority order: top/firm local categories first. Don't wait for all to show news.
+   const failed=await batch(NEWS_FEEDS,4,6500);
+   flush();
+   if(failed.length){await sleep(750);await batch(failed,2,8500);flush();}
+   if(!cardItems.length){
+     $('#tickerTrack').textContent='ニュースを取得できませんでした';
+     $('#cardTitle').textContent='ニュースを取得できませんでした';
+   }
+ }finally{flush();newsLoading=false;}
 }
-}
-await Promise.all([worker(), worker(), worker()]);
-const byCat = {};
-results.forEach((r,i)=>{ byCat[NEWS_FEEDS[i].key] = r.status==='fulfilled'? r.value: [];});
-// 重複除去（正規化した見出しで判定）
-const seen = new Set();
-for (const k in byCat) byCat[k] = byCat[k].filter(i => {
-const key = i.title.replace(/[\s　・「」『』]/g,'').slice(0, 30);
-if (seen.has(key)) return false; seen.add(key); return true;
-});
-// 配分パターンで交互に並べる（足りない枠はトップ→京都で穴埋め）
-const queues = JSON.parse(JSON.stringify(byCat));
-const picked = [];
-const take = k => queues[k] && queues[k].length? picked.push(queues[k].shift()): false;
-let guard = 0;
-while (picked.length < 40 && guard++ < 12){
-for (const k of NEWS_PATTERN){ if (!take(k)) { take('top') || take('kyoto');}}
-if (Object.values(queues).every(q =>!q.length)) break;
-}
-if (!picked.length){ if (!$('#tickerTrack').dataset.loaded) $('#tickerTrack').innerHTML = '<a>ニュースを取得できませんでした</a>'; if (!cardItems.length) $('#cardTitle').textContent = 'ニュースを取得できませんでした'; return;}
-renderTicker(picked);
-setCardItems(picked);
-try { localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify({ at: Date.now(), items: picked.map(i => ({ title: i.title, link: i.link, label: i.label, cat: i.cat, date: i.date ? i.date.toISOString() : null })) })); } catch(e) {}
-}
-restoreNewsCache(); loadNews(); setInterval(loadNews, 30*60*1000);
+restoreNewsCache();loadNews();setInterval(loadNews,30*60*1000);
 
 // note下書きの合図チェック（Worker の /note-draft を15分ごと）
 const NOTE_DRAFT_URL = (CONFIG.roomProxyUrl || '').replace(/\/+$/, '') + '/note-draft';
