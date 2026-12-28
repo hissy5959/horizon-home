@@ -4,6 +4,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07111f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -132,7 +133,7 @@
 
 <div id="app">
   <header id="topbar" class="glass">
-    <div id="reloadArea" title="タップで最新版に更新"><span id="clock">--:--</span><span id="date"></span><span id="dimNote">夜22時〜自動減光 ・ 時計タップで更新 ・ v2.1</span></div>
+    <div id="reloadArea" title="タップで最新版に更新"><span id="clock">--:--</span><span id="date"></span><span id="dimNote">夜22時〜自動減光 ・ 時計タップで更新 ・ v2.2</span></div>
     <div id="topRight">
       <span id="saleBanner"></span>
       <span id="miniWeather"><span id="miniIcon"></span><span id="miniText">京都 --°</span></span>
@@ -270,13 +271,13 @@ const CONFIG = {
   // ニュース取得に使う中継（任意）。自前のWorkerを使う場合は
   // 'https://あなたのWorker/rss?url=' のように末尾を ?url= にして指定。
   // 指定した中継が失敗した場合は公開プロキシ（allorigins → codetabs）へ順に切り替えます。
-  newsProxyPrefix: '/data/rss?url=',
+  newsProxyPrefix: 'https://horizon-home-proxy.hissy5599.workers.dev/rss?url=',
 
   // 室内の温湿度（SwitchBot中継URL。cloudflare-worker.js 参照）
   // 例: 'https://horizon-home-proxy.example.workers.dev/'
   // 空のままだと室温・湿度は「未設定」表示になります。
   // ※ SwitchBotのトークン/シークレットをこのファイルに直接書かないこと！
-  roomProxyUrl: '/data/room',
+  roomProxyUrl: 'https://horizon-home-proxy.hissy5599.workers.dev/',
 
   // 背景写真プール（Unsplash）。天気×時間帯でグループが選ばれ、その中からランダム表示。
   backgrounds: {
@@ -736,7 +737,8 @@ function comfortText(t, h){
 async function loadRoom(){
   if (!CONFIG.roomProxyUrl) return;
   try {
-    const res = await fetch(CONFIG.roomProxyUrl);
+    const res = await fetch(CONFIG.roomProxyUrl,{cache:'no-store',credentials:'omit'});
+    if(!res.ok)throw Error('room data unavailable');
     const d = await res.json();
     if (typeof d.temperature !== 'number') return;
     $('#roomTemp').innerHTML = `${d.temperature.toFixed(1)}° <span class="hum">湿度 ${Math.round(d.humidity)}%</span>`;
