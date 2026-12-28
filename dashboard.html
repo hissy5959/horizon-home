@@ -132,7 +132,7 @@
 
 <div id="app">
   <header id="topbar" class="glass">
-    <div id="reloadArea" title="タップで最新版に更新"><span id="clock">--:--</span><span id="date"></span><span id="dimNote">夜22時〜自動減光 ・ 時計タップで更新</span></div>
+    <div id="reloadArea" title="タップで最新版に更新"><span id="clock">--:--</span><span id="date"></span><span id="dimNote">夜22時〜自動減光 ・ 時計タップで更新 ・ v2.1</span></div>
     <div id="topRight">
       <span id="saleBanner"></span>
       <span id="miniWeather"><span id="miniIcon"></span><span id="miniText">京都 --°</span></span>
@@ -758,7 +758,8 @@ loadRoom(); setInterval(loadRoom, 5*60*1000);
   function show(i){
     idx = ((i % list.length) + list.length) % list.length;
     const c = list[idx];
-    player.src = `https://www.youtube.com/embed/${c.id}?autoplay=1&mute=1&playsinline=1&rel=0`;
+    player.referrerPolicy = 'strict-origin-when-cross-origin';
+    player.src = `https://www.youtube.com/embed/${c.id}?autoplay=1&mute=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
     title.textContent = c.name;
     count.textContent = `${idx + 1} / ${list.length}`;
   }
