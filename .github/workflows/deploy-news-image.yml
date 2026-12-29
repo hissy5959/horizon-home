@@ -1,0 +1,38 @@
+name: Deploy news image Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - news-image.mjs
+      - .github/workflows/deploy-news-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: horizon-news-image-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate Worker
+        run: node --check news-image.mjs
+      - name: Deploy horizon-news-image
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in Actions secrets, then rerun this job."
+            exit 1
+          fi
+          npx --yes wrangler@4.59.1 deploy news-image.mjs --name horizon-news-image --compatibility-date 2025-12-01
