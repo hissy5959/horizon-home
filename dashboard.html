@@ -568,7 +568,17 @@ fetch(p + enc, { signal: ctl.signal, cache: 'no-store' })
 });
 }
 async function fetchFeed(feed,ms=6500){
-const text = await fetchViaProxies(feed.url,ms);
+let text;
+if (feed.key === 'top') {
+  try {
+    const response = await fetchWithTimeout(CONFIG.newsImagePrefix+'top',ms);
+    if (response.ok) {
+      const rss = await response.text();
+      if (rss.includes('<item>') && rss.includes('<enclosure')) text = rss;
+    }
+  } catch {}
+}
+if (!text) text = await fetchViaProxies(feed.url,ms);
 const xml = new DOMParser().parseFromString(text, 'text/xml');
 const items = [];
 xml.querySelectorAll('item').forEach(it => {
@@ -585,7 +595,7 @@ const ex = NEWS_EXCLUDE[feed.key] || [];
 return items.filter(i =>!ex.some(w => i.title.includes(w)))
 .sort((a,b)=> b.date - a.date).slice(0, 12);
 }
-const NEWS_CACHE_KEY='hh-news-cache-v3';
+const NEWS_CACHE_KEY='hh-news-cache-v4';
 const newsBuckets={};let newsLoading=false;
 function safeHttpLink(value){
   try { const u = new URL(String(value)); return (u.protocol==='https:'||u.protocol==='http:') ? u.href : ''; } catch(e){return '';}
