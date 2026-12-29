@@ -468,10 +468,17 @@ async function displayArticleImage(item,generation) {
     if (!url?.startsWith('https://') || generation !== cardGeneration) return false;
     const photo = new Image();
     photo.referrerPolicy = 'no-referrer';
-    photo.src = url;
-    try { await photo.decode(); } catch { return false; }
-    if (generation !== cardGeneration || photo.naturalWidth < 120 || photo.naturalHeight < 70) return false;
-    $('#cardImg').style.backgroundImage = 'url("' + photo.src.replace(/"/g,'%22') + '")';
+    const loaded = await new Promise(resolve=>{
+      photo.onload=()=>resolve(true);
+      photo.onerror=()=>resolve(false);
+      photo.src=url;
+    });
+    if (!loaded || generation !== cardGeneration || photo.naturalWidth < 120 || photo.naturalHeight < 70) return false;
+    photo.alt='';
+    photo.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
+    const frame=$('#cardImg');
+    frame.insertBefore(photo,frame.firstChild);
+    frame.style.backgroundImage='none';
     return true;
   };
   if (item.image && await apply(safeHttpLink(item.image))) return;
@@ -489,10 +496,11 @@ const pool = CARD_IMAGES[i.cat] || CARD_IMAGES.top;
 let imgId = pool[Math.floor(Math.random()*pool.length)];
 if (pool.length > 1 && imgId === lastCardImg) imgId = pool[(pool.indexOf(imgId)+1) % pool.length];
 lastCardImg = imgId;
+$('#cardImg img')?.remove();
 $('#cardImg').style.backgroundImage = `url("https://images.unsplash.com/${imgId}?q=80&w=1200&auto=format&fit=crop")`;
 void displayArticleImage(i,++cardGeneration).catch(()=>{});
 $('#cardTitle').textContent = i.title;
-$('#cardMeta').textContent = `${i.label} ・ ${relTime(i.date || Date.now())}`;
+$('#cardMeta').textContent = `${i.label} ・ ${i.link.startsWith('https://news.yahoo.co.jp/')?'Yahoo!ニュース':'Google ニュース'} ・ ${relTime(i.date || Date.now())}`;
 const safeLink = safeHttpLink(i.link);
 if(safeLink) $('#card').href=safeLink; else $('#card').removeAttribute('href');
 const total = Math.min(cardItems.length, 20);
@@ -504,7 +512,7 @@ if (!items || !items.length) return;
 const previous=cardItems.length ? cardItems[(cardIdx-1+cardItems.length)%cardItems.length] : null;
 cardItems = items;
 const retained=preserveCurrent && previous ? cardItems.findIndex(i=>i.link===previous.link) : -1;
-if(retained>=0){
+if(retained>=0 && previous.image===items[retained].image){
   cardIdx=retained+1;
   const total=Math.min(cardItems.length,20),p=retained%total;
   $('#cardDots').textContent=Array.from({length:total},(_,k)=>k===p?'●':'○').join('');
@@ -571,7 +579,7 @@ async function fetchFeed(feed,ms=6500){
 let text;
 if (feed.key === 'top') {
   try {
-    const response = await fetchWithTimeout(CONFIG.newsImagePrefix+'top',ms);
+    const response = await fetchWithTimeout(CONFIG.newsImagePrefix+'top',Math.max(ms,10000));
     if (response.ok) {
       const rss = await response.text();
       if (rss.includes('<item>') && rss.includes('<enclosure')) text = rss;
@@ -640,7 +648,8 @@ function paintNews(){
  const picked=pickNews();
  if(!picked.length)return false;
  renderTicker(picked);
- setCardItems(picked,true);
+ const illustrated=picked.filter(i=>safeHttpLink(i.image).startsWith('https://'));
+ setCardItems(illustrated.length ? illustrated : picked,true);
  try{localStorage.setItem(NEWS_CACHE_KEY,JSON.stringify(newsBuckets));}catch(e){}
  return true;
 }
