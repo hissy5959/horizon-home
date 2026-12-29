@@ -271,6 +271,7 @@ const CONFIG = {
   // ニュース取得に使う中継（任意）。自前のWorkerを使う場合は
   // 'https://あなたのWorker/rss?url=' のように末尾を ?url= にして指定。
   // 指定した中継が失敗した場合は公開プロキシ（allorigins → codetabs）へ順に切り替えます。
+  newsImagePrefix: 'https://horizon-news-image.hissy5599.workers.dev/',
   newsProxyPrefix: 'https://horizon-home-proxy.hissy5599.workers.dev/rss?url=',
 
   // 室内の温湿度（SwitchBot中継URL。cloudflare-worker.js 参照）
@@ -442,6 +443,40 @@ if (m < 60) return `${m}分前`;
 const h = Math.round(m / 60);
 return h < 24 ? `${h}時間前` : `${Math.round(h / 24)}日前`;
 }
+let cardGeneration = 0;
+const articleImages = new Map();
+async function articleImage(item) {
+  const link = new URL(item.link);
+  const id = link.origin === 'https://news.google.com' &&
+    link.pathname.match(/^\/(?:rss\/)?articles\/([\w-]{12,2048})$/)?.[1];
+  if (!id) return '';
+  const hit = articleImages.get(id);
+  if (hit && hit.until > Date.now()) return hit.url;
+  let url = '';
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(),7500);
+  try {
+    const res = await fetch(CONFIG.newsImagePrefix + id, {signal:controller.signal,referrerPolicy:'no-referrer'});
+    if (res.ok) url = safeHttpLink((await res.json()).image);
+  } catch {} finally { clearTimeout(timer); }
+  if (articleImages.size >= 120) articleImages.delete(articleImages.keys().next().value);
+  articleImages.set(id,{url,until:Date.now()+(url?21600000:600000)});
+  return url;
+}
+async function displayArticleImage(item,generation) {
+  const apply = async url => {
+    if (!url?.startsWith('https://') || generation !== cardGeneration) return false;
+    const photo = new Image();
+    photo.referrerPolicy = 'no-referrer';
+    photo.src = url;
+    try { await photo.decode(); } catch { return false; }
+    if (generation !== cardGeneration || photo.naturalWidth < 120 || photo.naturalHeight < 70) return false;
+    $('#cardImg').style.backgroundImage = 'url("' + photo.src.replace(/"/g,'%22') + '")';
+    return true;
+  };
+  if (item.image && await apply(safeHttpLink(item.image))) return;
+  if (generation === cardGeneration) await apply(await articleImage(item));
+}
 function showCard(){
 if (!cardItems.length) return;
 const pos = cardIdx % cardItems.length;
@@ -455,6 +490,7 @@ let imgId = pool[Math.floor(Math.random()*pool.length)];
 if (pool.length > 1 && imgId === lastCardImg) imgId = pool[(pool.indexOf(imgId)+1) % pool.length];
 lastCardImg = imgId;
 $('#cardImg').style.backgroundImage = `url("https://images.unsplash.com/${imgId}?q=80&w=1200&auto=format&fit=crop")`;
+void displayArticleImage(i,++cardGeneration).catch(()=>{});
 $('#cardTitle').textContent = i.title;
 $('#cardMeta').textContent = `${i.label} ・ ${relTime(i.date || Date.now())}`;
 const safeLink = safeHttpLink(i.link);
@@ -540,13 +576,16 @@ const title = it.querySelector('title')?.textContent?.trim();
 const link = it.querySelector('link')?.textContent?.trim();
 const rawDate=Date.parse(it.querySelector('pubDate')?.textContent||'');
 const date=new Date(Number.isFinite(rawDate)?rawDate:Date.now());
-if (title && safeHttpLink(link)) items.push({ title, link, date, cat: feed.key, label: feed.label});
+const image = it.getElementsByTagNameNS('*','thumbnail')[0]?.getAttribute('url') ||
+  it.getElementsByTagNameNS('http://search.yahoo.com/mrss/','content')[0]?.getAttribute('url') ||
+  it.querySelector('enclosure[type^="image/"]')?.getAttribute('url') || '';
+if (title && safeHttpLink(link)) items.push({ title, link, image, date, cat: feed.key, label: feed.label});
 });
 const ex = NEWS_EXCLUDE[feed.key] || [];
 return items.filter(i =>!ex.some(w => i.title.includes(w)))
 .sort((a,b)=> b.date - a.date).slice(0, 12);
 }
-const NEWS_CACHE_KEY='hh-news-cache-v2';
+const NEWS_CACHE_KEY='hh-news-cache-v3';
 const newsBuckets={};let newsLoading=false;
 function safeHttpLink(value){
   try { const u = new URL(String(value)); return (u.protocol==='https:'||u.protocol==='http:') ? u.href : ''; } catch(e){return '';}
