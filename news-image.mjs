@@ -63,6 +63,10 @@ async function homeImage(request,id,signal) {
 async function lookup(id, signal) {
   const url = external(await publisher(id,signal));
   if (!url) return null;
+  return metadataImage(url,signal);
+}
+
+async function metadataImage(url,signal) {
   // Only request the publisher URL returned by Google. Never follow arbitrary redirects.
   const article = await fetch(url,{signal,redirect:'manual',headers:{Accept:'text/html'}});
   if (!article.ok || !article.headers.get('content-type')?.includes('text/html')) return null;
@@ -82,9 +86,38 @@ async function lookup(id, signal) {
   return external(og,url) || external(twitter,url);
 }
 
+// Keep each headline and image together. Only fetch numeric Yahoo pickup pages.
+async function topFeed(request,ctx) {
+  const key = new Request(new URL('/top',request.url));
+  const cached = await caches.default.match(key);
+  if (cached) return cached;
+  const ctl = new AbortController();
+  const timer = setTimeout(()=>ctl.abort(),5500);
+  try {
+    const res = await fetch('https://news.yahoo.co.jp/rss/topics/top-picks.xml',{signal:ctl.signal});
+    if (!res.ok) throw Error();
+    const xml = await res.text();
+    const items = await Promise.all((xml.match(/<item>[\s\S]*?<\/item>/g)||[]).slice(0,8).map(async item=>{
+      const link = item.match(/<link>(https:\/\/news\.yahoo\.co\.jp\/pickup\/\d+)(?:\?source=rss)?<\/link>/)?.[1];
+      if (!link) return '';
+      const image = await metadataImage(link+'?source=rss',ctl.signal).catch(()=>null);
+      if (!image || !image.startsWith('https://news-pctr.c.yimg.jp/')) return '';
+      return item.replace('</item>',()=>'<enclosure type="image/jpeg" url="'+image.replaceAll('&','&amp;')+'"/></item>');
+    }));
+    if (!items.some(Boolean)) throw Error();
+    const body = xml.slice(0,xml.indexOf('<item>'))+items.join('')+'</channel></rss>';
+    const response = new Response(body,{headers:{...headers,'Content-Type':'application/rss+xml; charset=utf-8','Cache-Control':'public, max-age=600'}});
+    ctx.waitUntil(caches.default.put(key,response.clone()));
+    return response;
+  } catch {
+    return new Response(null,{status:503,headers});
+  } finally { clearTimeout(timer); }
+}
+
 export default {
   async fetch(request,env,ctx) {
     const path = new URL(request.url).pathname;
+    if (request.method==='GET' && path==='/top') return topFeed(request,ctx);
     if (request.method!=='GET' || !/^\/[a-zA-Z0-9_-]{12,2048}$/.test(path))
       return new Response(null,{status:404,headers});
     const key = new Request(new URL('/v2'+path,request.url));
