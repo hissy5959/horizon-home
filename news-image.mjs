@@ -35,6 +35,31 @@ function external(value, base) {
   return u.href;
 }
 
+// Match the exact Google News ID and only use the image inside that record.
+function thumbnails(html) {
+  const images = Object.create(null);
+  for (const match of html.matchAll(/\[13,\[13,"([\w-]+)"\]/g)) {
+    const record = html.slice(match.index+match[0].length,match.index+4096).split('[12,[12,')[0].split('[13,[13,')[0];
+    const field = record?.match(/\[\["\/attachments\/[^\[\]]{1,3000}\]\]/);
+    if (!field) continue;
+    try {
+      const image = external(JSON.parse(field[0])[0][13]);
+      if (image) images[match[1]] = image;
+    } catch {}
+  }
+  return images;
+}
+
+async function homeImage(request,id,signal) {
+  const key = new Request(new URL('/_index/home',request.url));
+  const cached = await caches.default.match(key);
+  if (cached) return Object.entries(await cached.json()).find(([key])=>key===id)?.[1];
+  const res = await fetch(google+'/home?hl=ja&gl=JP&ceid=JP:ja',{signal});
+  const images = res.ok ? thumbnails(await res.text()) : {};
+  await caches.default.put(key,Response.json(images,{headers:{'Cache-Control':'public, max-age=300'}}));
+  return images[id];
+}
+
 async function lookup(id, signal) {
   const url = external(await publisher(id,signal));
   if (!url) return null;
@@ -62,13 +87,13 @@ export default {
     const path = new URL(request.url).pathname;
     if (request.method!=='GET' || !/^\/[a-zA-Z0-9_-]{12,2048}$/.test(path))
       return new Response(null,{status:404,headers});
-    const key = new Request(new URL(path,request.url));
+    const key = new Request(new URL('/v2'+path,request.url));
     const cached = await caches.default.match(key);
     if (cached) return cached;
     const controller = new AbortController();
     const timer = setTimeout(()=>controller.abort(),6500);
     let image = null;
-    try { image = await lookup(path.slice(1),controller.signal) || null; }
+    try { image = await homeImage(request,path.slice(1),controller.signal).catch(()=>null) || await lookup(path.slice(1),controller.signal) || null; }
     catch { image = null; }
     finally { clearTimeout(timer); }
     const response = Response.json({image},{headers:{...headers,'Cache-Control':'public, max-age='+(image?21600:600)}});
