@@ -28,6 +28,8 @@ dialog button:active{background:#a7ede3;color:#143446}
 .controls button:first-child{grid-column:span 2;color:#ffb6aa;background:#743b455e}
 #status{display:block;text-align:center;padding:.75em 0 0;color:#a7ede3;font-size:.87em}
 #tv{font-size:min(2.45dvh,3.8vw,18px);width:min(94vw,84dvh,510px)}
+#tv .learned{position:relative}
+#tv .learned:after{content:'';position:absolute;right:.42em;top:.42em;width:.34em;height:.34em;background:#ffdc8f;border-radius:50%}
 #tv button:active{filter:brightness(1.4)}
 #closeTV{width:2em;height:2em;border-radius:50%}
 
@@ -154,11 +156,12 @@ function panel(g){
    const b=document.createElement('button')
    if(g===1)b.style.gridArea=pos[i]
    b.dataset.name=g===1&&i<5?['上','左','決定','右','下'][i]:typeof text==='number'?text+'チャンネル':text
+   if(connected&&learnedKeys[b.dataset.name])b.classList.add('learned')
    b.disabled=connected&&!tvKeys[b.dataset.name]; b.setAttribute('aria-label',b.dataset.name)
    if(g===2)b.innerHTML='<span aria-hidden="true">'+icons[i]+'</span>'
    b.append(String(text));return b
  }))
- document.querySelector('#status').textContent=connected?'電源・音量・選局に対応':'操作見本　・　実機への送信なし'
+ document.querySelector('#status').textContent=connected?'● 同名の学習ボタンが必要です':'操作見本　・　実機への送信なし'
 }
 remote.onclick=e=>{
  const key=e.target.closest('#keys button,.controls button');if(key)command(key.matches('.controls button:first-child')?'tvOn':tvKeys[key.dataset.name||key.textContent],key.dataset.name||key.textContent)
@@ -337,5 +340,5 @@ function startFilm(id){
  filmTimer=setInterval(()=>{if(!picker.open&&!v.paused&&currentFilm()!==playingId)startFilm(currentFilm())},5000)
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pure)togglePure()})
-</script><script src="integrations.js"></script><script src="news.js"></script><script>if(connected)document.querySelectorAll(".controls button:not(:first-child)").forEach(b=>b.disabled=!tvKeys[b.textContent]);panel(0);tick();schedulePhoto();go(0);startData();updateNews();setInterval(tick,10000)
+</script><script src="integrations.js"></script><script src="news.js"></script><script>if(connected)document.querySelectorAll(".controls button:not(:first-child)").forEach(b=>{b.disabled=!tvKeys[b.textContent];if(learnedKeys[b.textContent])b.classList.add('learned')});panel(0);tick();schedulePhoto();go(0);startData();updateNews();setInterval(tick,10000)
 </script></html>

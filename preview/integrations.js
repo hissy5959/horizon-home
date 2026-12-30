@@ -24,7 +24,31 @@ setInterval(nextCamera,600000)
 // Only the authenticated dashboard build may send commands. Previews stay inert.
 const enableDevices=false
 const connected=enableDevices&&location.origin==='https://horizon-home-control-test.hissy5599.workers.dev'&&location.pathname==='/dashboard'
-const tvKeys={'CH ＋':'tvNext','CH −':'tvPrev','音量 ＋':'tvVolumeUp','音量 −':'tvVolumeDown'}
+const learnedKeys={
+  "地デジ": "tvDtv",
+  "BS": "tvBS",
+  "番組表": "tvGuide",
+  "上": "tvUp",
+  "左": "tvLeft",
+  "決定": "tvOK",
+  "右": "tvRight",
+  "下": "tvDown",
+  "戻る": "tvBack",
+  "ホーム": "tvHome",
+  "YouTube": "tvYouTube",
+  "早戻し": "tvRewind",
+  "再生": "tvPlay",
+  "早送り": "tvForward",
+  "前へ": "tvPrevious",
+  "一時停止": "tvPause",
+  "次へ": "tvNextTrack",
+  "録画": "tvRecord",
+  "停止": "tvStop",
+  "録画リスト": "tvList",
+  "入力切替": "tvInput",
+  "消音": "tvMute"
+}
+const tvKeys={...learnedKeys,'CH ＋':'tvNext','CH −':'tvPrev','音量 ＋':'tvVolumeUp','音量 −':'tvVolumeDown'}
 for(let i=1;i<=12;i++)tvKeys[i+'チャンネル']='tvChannel'+i
 const allowed=new Set([...Object.values(tvKeys),'lightOn','lightOff','airconOn','airconOff','tvOn'])
 let busy=false
@@ -35,13 +59,15 @@ function feedback(text){
  target.timer=setTimeout(()=>target.textContent='',4500)
 }
 async function command(action,label,apply=()=>{}){
- if(busy)return
+ if(busy)return feedback('送信中です。完了までお待ちください')
  if(!connected){
   apply()
   feedback('操作見本　'+label+'（未送信）')
   return
  }
  if(!allowed.has(action))return feedback(label+' は未接続です')
+ const custom=Object.values(learnedKeys).includes(action)
+ if(action==='tvRecord'&&!confirm('テレビに録画開始の命令を送りますか？'))return
  busy=true
  feedback(label+' 送信中')
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),24000)
@@ -49,10 +75,13 @@ async function command(action,label,apply=()=>{}){
   const r=await fetch('/device/control',{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({action})})
   if(r.status===401){location.replace('/setup');return}
   const d=await r.json()
-  if(!r.ok||!d.ok||d.action!==action)throw Error()
+  if(!r.ok||!d.ok||d.action!==action){
+   if(custom)return feedback('送信未確認　学習名「'+label+'」を確認してください')
+   throw Error()
+  }
   if(d.mode==='dry-run')return feedback('テスト成功（未送信）')
   apply()
-  feedback(label+' 送信済み（状態未確認）')
+  feedback(label+(custom?'　学習キー送信済み（反応は未確認）':' 送信済み（状態未確認）'))
  }catch{feedback('結果不明。実機を確認してください')}
  finally{clearTimeout(timer);busy=false}
 }
