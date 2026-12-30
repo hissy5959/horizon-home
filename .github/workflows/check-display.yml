@@ -23,8 +23,9 @@ jobs:
             if(r.ok){
               const s=await r.text()
               const lines=s.split('\n')
-              const i=lines.findIndex(l=>l.includes('private worker dashboard')&&l.length<400&&l.includes('.includes'))
-              info+=' '+lines.slice(i-7,i+4).filter(l=>l.length<330).map(l=>l.replace(/(['"`]).*?\1/g,v=>/script|dashboard source/.test(v)&&v.length<80?v:'Q').replace(/[\w-]{30,}/g,'X').trim()).join(' ')
+              info+=' '+lines.filter(l=>l.length<2000&&/img-src|media-src|connect-src|horizon-news-image|referrer-policy|script-src/i.test(l)).map(l=>l.match(/(img-src|media-src|connect-src|script-src|referrer-policy|unsafe-inline|https:\/\/[a-z0-9.-]+|https:|data:|blob:)/ig)?.join(' ')).join(' ')
+              const v=await get('/deployments')
+              if(v.ok)info+=' versions='+JSON.stringify((await v.json()).result.deployments[0].versions)
             }
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
           })()
