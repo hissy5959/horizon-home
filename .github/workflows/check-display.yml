@@ -1,4 +1,4 @@
-name: Reduce repeated TV lookups and match OK label
+name: Verify dashboard source compatibility
 on:
   push:
     branches: [check-dashboard-source]
@@ -21,70 +21,18 @@ jobs:
             const r=await get('')
             let info='HTTP '+r.status
             if(r.ok){
-              const base='cf40a352-a49b-4f64-991f-13be6ce17e46'
-              const live=async()=> (await (await get('/deployments')).json()).result.deployments[0].versions
-              const check=async()=>{const v=await live();if(v.length!==1||v[0].version_id!==base)throw Error('changed')}
-              const version=async id=>(await (await get('/versions/'+id)).json()).result.resources
-              const apply=async()=>{
-                await check()
-                const before=await version(base)
-                const parts=[...(await r.formData()).entries()]
-                if(parts.length!==1)return 'unexpected modules'
-                const [key,body]=parts[0]
-                const source=typeof body==='string'?body:await body.text()
-                if(!source.includes('export default')||!source.includes('private worker dashboard'))return 'module mismatch'
-                const old=/const list=await sbRequest\('\/devices','GET',env,fetcher\);\s*const id=resolveDevice\(action,env,list\);\s*(await sbRequest\('\/devices\/'\+encodeURIComponent\(id\)[^\n]+;)/
-                const send=source.match(old)?.[1]
-                if(!send||source.includes('remoteIdCache'))return 'route mismatch'
-                const helpers=`
-              const remoteIdCache=new WeakMap()
-              async function getTarget(action,env,fetcher){
-                const tv=action.startsWith('tv')
-                const entry=tv&&remoteIdCache.get(env)
-                if(entry&&entry.until>Date.now())return entry.id
-                const list=await sbRequest('/devices','GET',env,fetcher)
-                const id=resolveDevice(action,env,list)
-                if(tv&&id)remoteIdCache.set(env,{id,until:Date.now()+300000})
-                return id
-              }
-              `
-                const command=`const id=await getTarget(action,env,fetcher);
-                  try { ${send} } catch (error) {
-                    if(action.startsWith('tv'))remoteIdCache.delete(env)
-                    throw error
-                  }`
-                let updated=source.replace(old,()=>command)+'\n'+helpers
-                const ok=/tvOK:\s*\{[^{}\n]*command:"決定"/
-                if(!ok.test(updated))return 'key mismatch'
-                updated=updated.replace(ok,m=>m.replace('"決定"','"OK"'))
-                const {spawnSync}=require('node:child_process')
-                if(spawnSync(process.execPath,['--input-type=module','--check'],{input:updated}).status!==0)return 'syntax error'
-                const test=new Function('sbRequest','resolveDevice',helpers+';return getTarget')
-                let calls=0
-                const mock=test(async()=>++calls,(a,e,n)=>n)
-                const fake={}
-                for(const [a,e,n] of [['tvOn',fake,1],['tvVolumeUp',fake,1],['tvVolumeDown',fake,1],['lightOn',fake,2],['tvOK',{},3]]){
-                  if(await mock(a,e)!==n)return 'failed cache test'
-                }
-                const metadata={main_module:key,compatibility_date:before.script_runtime.compatibility_date,bindings:before.bindings.map(({name})=>({name,type:'inherit'}))}
-                const form=new FormData()
-                form.append('metadata',JSON.stringify(metadata))
-                form.append(key,new Blob([updated],{type:'application/javascript+module'}),key)
-                const post=async(path,data)=>{
-                  const res=await fetch(url+path,{method:'POST',headers:{Authorization:'Bearer '+process.env.TOKEN,...(typeof data==='string'?{'Content-Type':'application/json'}:{})},body:data,redirect:'error'})
-                  const json=await res.json()
-                  if(!res.ok||!json.success)throw Error('API '+res.status+' '+json.errors.map(e=>Number(e.code)).join(','))
-                  return json.result
-                }
-                const created=await post('/versions',form)
-                const after=await version(created.id)
-                const signature=v=>JSON.stringify(v.bindings.map(b=>b.type+':'+b.name).sort())
-                if(signature(before)!==signature(after)||before.script_runtime.compatibility_date!==after.script_runtime.compatibility_date)return 'preservation check failed'
-                await check()
-                await post('/deployments',JSON.stringify({strategy:'percentage',versions:[{version_id:created.id,percentage:100}]}))
-                return 'deployed '+created.id
-              }
-              try{info+=' '+await apply()}catch(e){info+=' '+(/^API [0-9 ,]+$/.test(e.message)?e.message:'stopped')}
+              const src=[...(await r.formData()).values()][0]
+              info+=' channels='+(src.match(/tvChannel[0-9]+:/g)||[]).length+' volume='+src.includes('tvVolumeUp:')
+              info+=" learned="+src.split("commandType:'customize'").length.toString().replace(/^\d+$/,v=>Number(v)-1)
+              info+=" cache="+src.includes("remoteIdCache.get(env)")+" OK="+src.includes('command:"OK"')
+              const query=src.match(/fetcher\(DASHBOARD_SOURCE\+['"]([?a-zA-Z0-9_=.-]+)['"]\+/)
+              const live=(await (await get('/deployments')).json()).result.deployments[0].versions
+              const github='https://raw.githubusercontent.com/hissy5959/horizon-home/main/dashboard.html'
+              const res=await fetch(github+(query?query[1]:'?v=')+Math.floor(Date.now()/60000),{cache:'no-store',redirect:'error'})
+              const html=await res.text()
+              const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+              const valid=res.ok&&html.length<250000&&html.includes('<!-- HORIZON HOME: private worker dashboard source v1 -->')&&scripts.length===1
+              info+=' active='+live[0].version_id+' query='+!!query+' accepted='+valid+' V2='+html.includes('HORIZON HOME V2')+' digest='+require('crypto').createHash('sha256').update(html).digest('hex')
             }
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
           })()
