@@ -22,6 +22,7 @@ jobs:
             let info='HTTP '+r.status
             if(r.ok){
               const src=[...(await r.formData()).values()][0]
+              info+=' channels='+(src.match(/tvChannel[0-9]+:/g)||[]).length+' volume='+src.includes('tvVolumeUp:')
               const query=src.match(/fetcher\(DASHBOARD_SOURCE\+['"]([?a-zA-Z0-9_=.-]+)['"]\+/)
               const live=(await (await get('/deployments')).json()).result.deployments[0].versions
               const github='https://raw.githubusercontent.com/hissy5959/horizon-home/main/dashboard.html'
