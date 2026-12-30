@@ -24,7 +24,9 @@ setInterval(nextCamera,600000)
 // Only the authenticated dashboard build may send commands. Previews stay inert.
 const enableDevices=false
 const connected=enableDevices&&location.origin==='https://horizon-home-control-test.hissy5599.workers.dev'&&location.pathname==='/dashboard'
-const allowed=new Set(['lightOn','lightOff','airconOn','airconOff','tvOn'])
+const tvKeys={'CH ＋':'tvNext','CH −':'tvPrev','音量 ＋':'tvVolumeUp','音量 −':'tvVolumeDown'}
+for(let i=1;i<=12;i++)tvKeys[i+'チャンネル']='tvChannel'+i
+const allowed=new Set([...Object.values(tvKeys),'lightOn','lightOff','airconOn','airconOff','tvOn'])
 let busy=false
 function feedback(text){
  const target=remote.open?el('#status'):el('#notice')
@@ -110,23 +112,42 @@ function watchCamera(frame){
  },500)
 }
 
+const lastSent=[null,null]
 function prepareControls(){
  if(!connected)return
- const options=[['#lamp','照明','点灯','消灯','light'],['#air','エアコン','ON','OFF','aircon']]
- for(const [selector,label,on,off,action] of options){
-  const old=el(selector)
-  const box=document.createElement('div')
-  box.className='switchBox'
-  box.innerHTML=`<span>${label}</span><div><button>${on}</button><button>${off}</button></div>`
-  box.querySelectorAll('button').forEach((btn,i)=>{
-   btn.setAttribute('aria-label',label+btn.textContent)
-   btn.onclick=()=>command(action+(i?'Off':'On'),label+' '+btn.textContent)
-  })
-  old.replaceWith(box)
+ for(const [i,id,name,on,off,prefix] of [[0,'lamp','照明','点灯','消灯','light'],[1,'air','エアコン','ON','OFF','aircon']]){
+  const btn=el('#'+id)
+  btn.removeAttribute('data-action')
+  btn.removeAttribute('aria-pressed')
+  btn.setAttribute('aria-haspopup','dialog')
+  const label=btn.querySelector('span')||btn.lastChild
+  label.textContent=name+(lastSent[i]===null?'':'・'+(lastSent[i]?on:off))
+  if(i===0)btn.dataset.mode=lastSent[i]===true?'0':'2'
+  else btn.setAttribute('aria-pressed',lastSent[i]===true)
+  btn.onclick=()=>{
+   if(busy)return
+   const dlg=document.createElement('dialog')
+   dlg.className='deviceChoice'
+   dlg.innerHTML=`<div class=row><b>${name}</b><button class=right aria-label="閉じる">×</button></div>
+   <div class=choices><button>${on}</button>${i===0?'<button disabled>常夜灯<br><small>未接続</small></button>':''}<button>${off}</button></div>
+   <small>表示は最後の送信内容です。実際の状態は確認できません。</small>`
+   dlg.querySelector('.right').onclick=()=>dlg.close()
+   dlg.querySelectorAll('.choices button:enabled').forEach((key,n)=>{
+    key.onclick=()=>{
+     dlg.close()
+     command(prefix+(n?'Off':'On'),name+' '+key.textContent,()=>{
+      lastSent[i]=!n
+      if(p===0)prepareControls()
+     })
+    }
+   })
+   dlg.onclose=()=>dlg.remove()
+   document.body.append(dlg);dlg.showModal()
+  }
  }
  const sleep=el('.devices > button:last-child')
  sleep.disabled=true
- sleep.lastChild.textContent='未接続'
+ sleep.setAttribute('aria-label','おやすみ 未接続')
 }
 if(connected){
  const shade=document.createElement('div')

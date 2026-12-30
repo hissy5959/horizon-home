@@ -112,10 +112,11 @@ main.pure :is(header,footer,#ticker,#veil,.clock,.caption){visibility:hidden}
 #notice:not(:empty){pointer-events:none;position:fixed;bottom:12%;z-index:10}
 .spread span,.storyTitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .spread.pair{grid-template-columns:1fr 1fr}
-.switchBox{flex:1.5;display:grid;grid-template-rows:auto 1fr;align-items:center;gap:.4vw;font-size:1.25vw;text-align:center;min-width:0}
-.switchBox div{display:flex;gap:.25vw;height:100%}
-.devices .switchBox button{align-items:center;flex:1;padding:0;min-width:0;font-size:1.22vw;border-radius:.7vw;min-height:36px}
-.devices .switchBox button:first-child{background:#b6ebe5;color:#102431}
+.deviceChoice .choices{display:flex;gap:.7em;margin:1.3em 0}
+.choices button{flex:1;background:#ffffff15;padding:1em .1em;border-radius:.9em}
+.choices button:first-child{background:#caf2ee;color:#10343d}
+.choices button:disabled{color:#ffda97}
+.deviceChoice small{font-size:.75em}
 button:disabled{opacity:.45;cursor:default}
 </style>
 <output id="notice" role="status"></output><main><div id="landscape" aria-hidden="true"></div><header><time onclick="location.reload()"></time><span id="day"></span><small>HORIZON HOME　/　テスト版</small><span class="right" id=mini>京都</span></header>
@@ -153,14 +154,14 @@ function panel(g){
    const b=document.createElement('button')
    if(g===1)b.style.gridArea=pos[i]
    b.dataset.name=g===1&&i<5?['上','左','決定','右','下'][i]:typeof text==='number'?text+'チャンネル':text
-   b.disabled=connected; b.setAttribute('aria-label',b.dataset.name)
+   b.disabled=connected&&!tvKeys[b.dataset.name]; b.setAttribute('aria-label',b.dataset.name)
    if(g===2)b.innerHTML='<span aria-hidden="true">'+icons[i]+'</span>'
    b.append(String(text));return b
  }))
- document.querySelector('#status').textContent=connected?'電源のみ接続':'操作見本　・　実機への送信なし'
+ document.querySelector('#status').textContent=connected?'電源・音量・選局に対応':'操作見本　・　実機への送信なし'
 }
 remote.onclick=e=>{
- const key=e.target.closest('#keys button,.controls button');if(key)command(key.matches('.controls button:first-child')?'tvOn':null,key.dataset.name||key.textContent)
+ const key=e.target.closest('#keys button,.controls button');if(key)command(key.matches('.controls button:first-child')?'tvOn':tvKeys[key.dataset.name||key.textContent],key.dataset.name||key.textContent)
  const box=remote.getBoundingClientRect();if(e.target===remote&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))remote.close()
 }
 </script>
@@ -336,5 +337,5 @@ function startFilm(id){
  filmTimer=setInterval(()=>{if(!picker.open&&!v.paused&&currentFilm()!==playingId)startFilm(currentFilm())},5000)
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pure)togglePure()})
-</script><script src="integrations.js"></script><script src="news.js"></script><script>if(connected)document.querySelectorAll(".controls button:not(:first-child)").forEach(b=>b.disabled=true);panel(0);tick();schedulePhoto();go(0);startData();updateNews();setInterval(tick,10000)
+</script><script src="integrations.js"></script><script src="news.js"></script><script>if(connected)document.querySelectorAll(".controls button:not(:first-child)").forEach(b=>b.disabled=!tvKeys[b.textContent]);panel(0);tick();schedulePhoto();go(0);startData();updateNews();setInterval(tick,10000)
 </script></html>

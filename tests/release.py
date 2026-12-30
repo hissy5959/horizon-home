@@ -30,12 +30,17 @@ with sync_playwright() as p:
  print(errors,a.locator('body').inner_text()[:190])
  a.screenshot(path='/tmp/release.png')
  for i in range(4):
-  a.locator('.switchBox button').nth(i).click()
+  a.locator('#lamp' if i<2 else '#air').click()
+  a.locator('.choices button:enabled').nth(i%2).click()
   a.wait_for_timeout(250);assert a.evaluate('!busy')
- a.locator('.devices button[aria-haspopup]').click()
+ a.locator('.devices button').nth(2).click()
  a.locator('.controls button').first.click()
  a.wait_for_timeout(250);assert a.evaluate('!busy')
  assert posts==['lightOn','lightOff','airconOn','airconOff','tvOn'],posts
+ for name in ['音量 ＋','音量 −','CH ＋','CH −']+[str(n)+'チャンネル' for n in range(1,13)]:
+  a.get_by_role('button',name=name,exact=True).click()
+  a.wait_for_timeout(120)
+ assert posts[5:]==['tvVolumeUp','tvVolumeDown','tvNext','tvPrev']+['tvChannel'+str(n) for n in range(1,13)],posts
  a.locator('#closeTV').click()
  a.locator('nav button').nth(1).click()
  a.locator('nav button').nth(2).click()
