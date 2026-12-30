@@ -10,7 +10,7 @@ assert s.count('const enableDevices=false')==1
 s=s.replace('const enableDevices=false','const enableDevices=true')
 s=s.replace('const devices=[0,false,false]', 'const devices=[null,false,false]')
 s=s.replace('assets/', 'https://hissy5959.github.io/horizon-home/preview/assets/')
-s=s.replace('HORIZON HOME　/　テスト版','HORIZON HOME　/　V2')
+s=s.replace('HORIZON HOME　/　テスト版','HORIZON HOME　/　V2.1.1')
 s=s.replace('リビング　/　操作見本','リビング　/　● 学習キー')
 # Cloudflare serveDashboard validates the source marker and hashes one script.
 import re
