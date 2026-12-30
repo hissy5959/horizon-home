@@ -50,7 +50,7 @@ with sync_playwright() as p:
   a.get_by_role('button',name=name,exact=True).click()
   a.wait_for_timeout(120)
  assert posts[5:]==['tvVolumeUp','tvVolumeDown','tvNext','tvPrev']+['tvChannel'+str(n) for n in range(1,13)],posts
- expected={'地デジ': 'tvDtv', 'BS': 'tvBS', '番組表': 'tvGuide', '上': 'tvUp', '左': 'tvLeft', '決定': 'tvOK', '右': 'tvRight', '下': 'tvDown', '戻る': 'tvBack', 'ホーム': 'tvHome', 'YouTube': 'tvYouTube', '早戻し': 'tvRewind', '再生': 'tvPlay', '早送り': 'tvForward', '前へ': 'tvPrevious', '一時停止': 'tvPause', '次へ': 'tvNextTrack', '録画': 'tvRecord', '停止': 'tvStop', '録画リスト': 'tvList', '入力切替': 'tvInput', '消音': 'tvMute'}
+ expected={'地上D': 'tvDtv', 'BS': 'tvBS', '番組表': 'tvGuide', '上': 'tvUp', '左': 'tvLeft', '決定': 'tvOK', '右': 'tvRight', '下': 'tvDown', '戻る': 'tvBack', 'ホーム': 'tvHome', 'YouTube': 'tvYouTube', '早戻し': 'tvRewind', '再生': 'tvPlay', '早送り': 'tvForward', '前へ': 'tvPrevious', '一時停止': 'tvPause', '次へ': 'tvNextTrack', '録画': 'tvRecord', '停止': 'tvStop', '録画リスト': 'tvList', '入力切替': 'tvInput', '消音': 'tvMute'}
  a.on('dialog',lambda d:d.accept())
  for i in range(3):
   a.locator('.tabs button').nth(i).click()

@@ -25,7 +25,7 @@ setInterval(nextCamera,600000)
 const enableDevices=false
 const connected=enableDevices&&location.origin==='https://horizon-home-control-test.hissy5599.workers.dev'&&location.pathname==='/dashboard'
 const learnedKeys={
-  "地デジ": "tvDtv",
+  "地上D": "tvDtv",
   "BS": "tvBS",
   "番組表": "tvGuide",
   "上": "tvUp",

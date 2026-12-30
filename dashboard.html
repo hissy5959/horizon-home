@@ -156,7 +156,7 @@ function panel(g){
  })
  keys.className=['tvgrid','pad','play'][g]
  const labels=[
- ['地デジ','BS','番組表',1,2,3,4,5,6,7,8,9,10,11,12,'CH ＋','CH −'],
+ ['地上D','BS','番組表',1,2,3,4,5,6,7,8,9,10,11,12,'CH ＋','CH −'],
  ['▲','◀','決定','▶','▼','戻る','ホーム','YouTube'],
  ['早戻し','再生','早送り','前へ','一時停止','次へ','録画','停止','録画リスト']
  ][g]
@@ -471,7 +471,7 @@ setInterval(nextCamera,600000)
 const enableDevices=true
 const connected=enableDevices&&location.origin==='https://horizon-home-control-test.hissy5599.workers.dev'&&location.pathname==='/dashboard'
 const learnedKeys={
-  "地デジ": "tvDtv",
+  "地上D": "tvDtv",
   "BS": "tvBS",
   "番組表": "tvGuide",
   "上": "tvUp",
