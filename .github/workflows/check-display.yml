@@ -24,8 +24,8 @@ jobs:
               const form=await r.formData()
               for(const [key,file] of form){
                 info+=' '+(typeof file==='string'?'metadata':file.type)
-                if(typeof file==='string')continue
-                const s=await file.text()
+                info+=' '+(key.match(/^[a-zA-Z0-9_.-]\{1,40\}$/)||['module'])[0]
+                const s=typeof file==='string'?file:await file.text()
                 info+=' '+s.split('\n').filter(l=>l.length<2000&&/img-src|media-src|connect-src|referrer-policy/i.test(l)).map(l=>l.replace(/.*?(img-src)/,'$1').slice(0,380).replace(/[A-Za-z0-9_-]{35,}/g,'X')).join(' ')
               }
               const version=(await (await get('/versions/449d000b-666c-4990-978f-7177a6b57335')).json()).result
