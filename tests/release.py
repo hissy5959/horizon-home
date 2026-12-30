@@ -31,7 +31,8 @@ with sync_playwright() as p:
  a.screenshot(path='/tmp/release.png')
  for i in range(4):
   a.locator('#lamp' if i<2 else '#air').click()
-  a.locator('.choices button:enabled').nth(i%2).click()
+  if i<2:assert not a.locator('dialog[open]').count()
+  else:a.locator('.choices button:enabled').nth(i%2).click()
   a.wait_for_timeout(250);assert a.evaluate('!busy')
  a.locator('.devices button').nth(2).click()
  a.locator('.controls button').first.click()

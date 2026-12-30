@@ -141,31 +141,33 @@ function watchCamera(frame){
  },500)
 }
 
-const lastSent=[null,null]
+let airSent=null
 function prepareControls(){
  if(!connected)return
- for(const [i,id,name,on,off,prefix] of [[0,'lamp','照明','点灯','消灯','light'],[1,'air','エアコン','ON','OFF','aircon']]){
-  const btn=el('#'+id)
+ if(devices[0]===null){
+  el('#lamp span').textContent='照明・点灯する'
+  el('#lamp').dataset.mode='2'
+ }
+ {
+  const btn=el('#air')
   btn.removeAttribute('data-action')
   btn.removeAttribute('aria-pressed')
   btn.setAttribute('aria-haspopup','dialog')
-  const label=btn.querySelector('span')||btn.lastChild
-  label.textContent=name+(lastSent[i]===null?'':'・'+(lastSent[i]?on:off))
-  if(i===0)btn.dataset.mode=lastSent[i]===true?'0':'2'
-  else btn.setAttribute('aria-pressed',lastSent[i]===true)
+  btn.lastChild.textContent='エアコン'+(airSent===null?'':'・'+(airSent?'ON':'OFF'))
+  btn.setAttribute('aria-pressed',airSent===true)
   btn.onclick=()=>{
    if(busy)return
    const dlg=document.createElement('dialog')
    dlg.className='deviceChoice'
-   dlg.innerHTML=`<div class=row><b>${name}</b><button class=right aria-label="閉じる">×</button></div>
-   <div class=choices><button>${on}</button>${i===0?'<button disabled>常夜灯<br><small>未接続</small></button>':''}<button>${off}</button></div>
+   dlg.innerHTML=`<div class=row><b>エアコン</b><button class=right aria-label="閉じる">×</button></div>
+   <div class=choices><button>ON</button><button>OFF</button></div>
    <small>表示は最後の送信内容です。実際の状態は確認できません。</small>`
    dlg.querySelector('.right').onclick=()=>dlg.close()
    dlg.querySelectorAll('.choices button:enabled').forEach((key,n)=>{
     key.onclick=()=>{
      dlg.close()
-     command(prefix+(n?'Off':'On'),name+' '+key.textContent,()=>{
-      lastSent[i]=!n
+     command(n?'airconOff':'airconOn','エアコン '+key.textContent,()=>{
+      airSent=!n
       if(p===0)prepareControls()
      })
     }
