@@ -22,8 +22,8 @@ jobs:
             let info='HTTP '+r.status
             if(r.ok){
               const src=[...(await r.formData()).values()][0]
-              const lines=src.split('\n').filter(l=>l.length<1200&&/tvOn|lightOn|airconOn|commandType|\.command\b|\.parameter\b|switchbot.com|sceneId|tv[A-Z]/.test(l))
-              info+=' '+lines.map(l=>l.replace(/['"]([^'"]*)['"]/g,(m,v)=>/^(tv\w+|light\w+|aircon\w+|turnOn|turnOff|default|command|customize|TV|Light|Air Conditioner)$/.test(v)?v:'_').replace(/[a-zA-Z0-9]{10,}/g,'_').trim()).join(' ').slice(0,800)
+              const lines=src.split('\n').filter(l=>l.length<500&&/tvOn:|ACTIONS|commandType|rateLimit|body.action|\.action\)|cooldown/.test(l))
+              info+=' '+lines.map(l=>l.replace(/envName:\s*['"][^'"]+['"]/g,'envName:_').replace(/['"][^'"]{18,}['"]/g,'_').replace(/[a-zA-Z0-9]{14,}/g,'_').trim()).join(' ').slice(0,840)
             }
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
           })()
