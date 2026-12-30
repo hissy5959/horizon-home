@@ -111,6 +111,11 @@ main.pure :is(header,footer,#ticker,#veil,.clock,.caption){visibility:hidden}
 #notice:not(:empty){position:fixed;bottom:12%;z-index:10}
 .spread span,.storyTitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .spread.pair{grid-template-columns:1fr 1fr}
+.switchBox{flex:1.5;display:grid;grid-template-rows:auto 1fr;align-items:center;gap:.4vw;font-size:1.25vw;text-align:center;min-width:0}
+.switchBox div{display:flex;gap:.25vw;height:100%}
+.devices .switchBox button{align-items:center;flex:1;padding:0;min-width:0;font-size:1.22vw;border-radius:.7vw;min-height:36px}
+.devices .switchBox button:first-child{background:#b6ebe5;color:#102431}
+button:disabled{opacity:.45;cursor:default}
 </style>
 <output id="notice" role="status"></output><main><div id="landscape" aria-hidden="true"></div><header><time onclick="location.reload()"></time><span id="day"></span><small>HORIZON HOME　/　テスト版</small><span class="right" id=mini>京都</span></header>
 <div id="ticker"><strong>NEWS</strong><div id="window"><div id="track"></div></div></div><div id="view"></div><footer><small id="num"></small><button id="wall" onclick="nextPhoto()">背景を変更</button><nav></nav><button id="auto" onclick="cycle()">▷　自動巡回</button></footer></main><dialog id="picker" aria-label="風景を選ぶ"><div class=row><strong>RELAX</strong><span>風景を選ぶ</span><button class=right onclick="chooseFilm(null)">時間帯に合わせる</button><button aria-label="閉じる" onclick="picker.close()">×</button></div><div id=pickerGrid></div><p>風景を選ぶと固定されます。映像をタップすると時計やメニューを隠せます。</p></dialog>
@@ -147,7 +152,7 @@ function panel(g){
    const b=document.createElement('button')
    if(g===1)b.style.gridArea=pos[i]
    b.dataset.name=g===1&&i<5?['上','左','決定','右','下'][i]:typeof text==='number'?text+'チャンネル':text
-   b.setAttribute('aria-label',b.dataset.name)
+   b.disabled=connected; b.setAttribute('aria-label',b.dataset.name)
    if(g===2)b.innerHTML='<span aria-hidden="true">'+icons[i]+'</span>'
    b.append(String(text));return b
  }))
@@ -244,7 +249,7 @@ let p=0,n=0,c=0,r=0,t,x,y
 const el=s=>document.querySelector(s),pic=i=>'style="--pic:url('+pics[i]+')"',time=()=>new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'})
 el('#track').textContent='ニュースを取得中'
 function tick(){el('#day').textContent=new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'});document.querySelectorAll('time').forEach(a=>a.textContent=time())}
-function go(a){if(picker.open||remote.open||week.open||reader.open)return;stopFilm();p=(a+4)%4;el('main').dataset.page=p;el('#wall').hidden=p>1;el('nav').innerHTML=pages.map((l,i)=>'<button class="'+(i===p?'on':'')+'" onclick="go('+i+')">'+l+'</button>').join('');el('#num').textContent='0'+(p+1)+'　/　04'
+function go(a){if(document.querySelector("dialog[open]"))return;stopFilm();p=(a+4)%4;el('main').dataset.page=p;el('#wall').hidden=p>1;el('nav').innerHTML=pages.map((l,i)=>'<button class="'+(i===p?'on':'')+'" onclick="go('+i+')">'+l+'</button>').join('');el('#num').textContent='0'+(p+1)+'　/　04'
 const s=stories[n],date=new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'})
 el('#view').innerHTML=[
 `<section><article class=weather><div class=row><b>京都市の天気</b><button id=weekBtn aria-haspopup="dialog" onclick="showWeek()">週間予報　›</button></div>
@@ -254,7 +259,7 @@ ${p===0?cameraCard(false):""}
 ${homeCard()}</section>`,
 p===1?magazine():"",
 p===2?cameraCard(true):"",
-p===3?relaxView():''][p];tick();renderData();if(p===3)startFilm(currentFilm())}
+p===3?relaxView():''][p];if(p===0)prepareControls();tick();renderData();if(p===3)startFilm(currentFilm())}
 function cycle(){if(t){clearInterval(t);t=null}else t=setInterval(()=>{if(p===1&&elapsed<120)return;if(p!==3||(fixed===null&&!pure&&!picker.open))go(p+1)},10000);el('#auto').textContent=t?'Ⅱ　巡回停止':'▷　自動巡回'}
 onkeydown=e=>{if(e.key==='ArrowRight')go(p+1);if(e.key==='ArrowLeft')go(p-1)}
 onpointerdown=e=>{x=e.clientX;y=e.clientY};onpointerup=e=>{if(Math.abs(x-e.clientX)>Math.max(40,Math.abs(y-e.clientY)))go(p+(x>e.clientX?1:-1))}
@@ -330,5 +335,5 @@ function startFilm(id){
  filmTimer=setInterval(()=>{if(!picker.open&&!v.paused&&currentFilm()!==playingId)startFilm(currentFilm())},5000)
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pure)togglePure()})
-</script><script src="integrations.js"></script><script src="news.js"></script><script>panel(0);tick();schedulePhoto();go(0);startData();updateNews();setInterval(tick,10000)
+</script><script src="integrations.js"></script><script src="news.js"></script><script>if(connected)document.querySelectorAll(".controls button:not(:first-child)").forEach(b=>b.disabled=true);panel(0);tick();schedulePhoto();go(0);startData();updateNews();setInterval(tick,10000)
 </script></html>

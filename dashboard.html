@@ -1,300 +1,169 @@
-<!DOCTYPE html>
-<!-- HORIZON HOME: private worker dashboard source v1 -->
-<!-- HORIZON HOME test: SwitchBot direct control; default no hardware commands -->
-<html lang="ja">
-<head>
-<meta charset="UTF-8">
-<meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07111f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="HORIZON HOME">
-<title>HORIZON HOME</title>
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>HORIZON HOME V2</title>
 <style>
-  :root{
-    --panel:rgba(10,22,40,.58);
-    --panel-dark:rgba(5,10,20,.72);
-    --line:rgba(255,255,255,.18);
-    --text:#eef6ff;
-    --muted:#a9c2da;
-    --accent:#9fc3e8;
-    --good:#9fe8b1;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%}
-  body{
-    height:100vh;height:100svh;
-    margin:0;padding:14px;overflow:hidden;color:var(--text);
-    padding-top:max(14px,env(safe-area-inset-top));padding-right:max(14px,env(safe-area-inset-right));
-    padding-bottom:max(14px,env(safe-area-inset-bottom));padding-left:max(14px,env(safe-area-inset-left));
-    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;
-    background:#1b2a44;
-  }
-  /* 背景レイヤー（天気×時間帯で選ばれた写真をクロスフェード） */
-  .bgLayer{position:fixed;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 2.5s ease;z-index:0}
-  #bgFallback{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,#2c3e63,#7a5570 55%,#31435f)}
-  #dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:5;transition:opacity 3s ease}
-  #app{position:relative;z-index:2;display:flex;flex-direction:column;height:100%;gap:10px}
+*{box-sizing:border-box}body{margin:0;background:#060d15;color:#fff;font:1.45vw Arial,"Noto Sans CJK JP",sans-serif;display:grid;place-items:center;height:100dvh;touch-action:pan-y}main{position:relative;width:100vw;height:min(100dvh,62.5vw);overflow:hidden;background:radial-gradient(ellipse at top left,#244159,#0b1725 70%)}header,footer,.row,nav{display:flex;align-items:center;gap:1.4em}header,footer{position:absolute;left:4%;right:4%;height:13%;z-index:2}header{top:0}footer{bottom:0;justify-content:center}strong{letter-spacing:.22em;font-size:.9em}small{font-size:.78em;color:#c4d5e3;letter-spacing:.09em}header span{margin-left:auto}button{cursor:pointer;color:inherit;border:none;font:inherit;background:#ffffff15;padding:.72em 1.1em;border-radius:3em}button:hover{background:#ffffff30}nav{gap:.3em;background:#081421bd;border:1px solid #ffffff26;border-radius:4em;padding:.32em;font-size:.88em;backdrop-filter:blur(16px)}.on{background:#caf2ee!important;color:#0e2933}section{position:absolute;inset:14% 4% 15%;display:grid;gap:1.35vw;grid-template-columns:1fr 1.15fr;grid-template-rows:1.45fr 1fr}article,.tile{border-radius:1.8vw;background:#ffffff09;border:1px solid #ffffff20;padding:2vw;text-align:left;position:relative;overflow:hidden}h1{font:normal 8.3vw/1 Arial;letter-spacing:-.055em;margin:.15em 0}h2{margin:.4em 0;font-size:2.2vw;line-height:1.45}b{color:#a7ede3;font-size:.82em;letter-spacing:.13em}i{font-style:normal;color:#ffda91;font-size:3vw}.photo,.photo:hover{background:linear-gradient(transparent 30%,#020914e8),var(--pic) center/cover;display:flex;justify-content:end;align-items:start;flex-direction:column}.wide{grid-row:span 2}.list{display:grid;gap:1vw;grid-row:span 2;grid-template-rows:repeat(3,1fr)}.list button{display:flex;align-items:center;gap:1.5vw;padding:1vw}.thumb{height:100%;width:35%;flex:none;background:center/cover;border-radius:1vw}.scene{position:absolute;inset:0;background:linear-gradient(#0209148c,transparent 35%,transparent 50%,#020914cc),var(--pic) center/cover}.caption{position:absolute;left:5%;right:5%;bottom:17%}.caption h2{font-size:3.4vw}.right{margin-left:auto}#auto{position:absolute;right:0;font-size:.82em}#num{position:absolute;left:0}hr{border:none;border-top:1px solid #ffffff23;margin:1.4vw 0}.clock{text-align:center;position:absolute;inset:29% 0 auto;text-shadow:0 2px 25px #0007}.clock h1{font-size:11vw}#view{animation:appear .3s}@keyframes appear{from{opacity:.4}}@media(max-aspect-ratio:1/1){main{height:75vw}}
+.weather{display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(circle at 83% 47%,#ffca7029,transparent 30%),linear-gradient(125deg,#214565,#1b3146)}.weather b{font-size:1.45vw}.temp{font:8.4vw/1 Arial;letter-spacing:-.06em}.temp sup{font-size:3vw;vertical-align:top;line-height:1.6;margin-left:.3vw;letter-spacing:0}.stats{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff30;padding-top:1.15vw;color:#dceafa}.stats em{font:2.15vw Arial;margin-left:.25vw}header,#ticker{background:#12263ce8;border:1px solid #ffffff1e;border-radius:1vw;gap:1vw}header{top:1.5%;height:7%;padding:0 1.4vw}header time{font-size:2.2vw;font-weight:800}header span{margin:0;font-size:1.35vw}#day{color:#c8d8ea}header small{color:#9cb3c9;font-size:1vw}#ticker{position:absolute;top:9.6%;height:5.3%;left:4%;right:4%;z-index:2;display:flex;overflow:hidden;align-items:center;font-size:1.25vw}#ticker strong{display:grid;place-items:center;height:100%;background:#33506e;padding:0 1vw;letter-spacing:.04em}#window{overflow:hidden;flex:1}#track{width:max-content;display:flex;animation:scroll 44s linear infinite}#track button{padding:0 2.8vw 0 0;background:none;white-space:nowrap}#track b{font-size:inherit}#ticker:hover #track{animation-play-state:paused}@keyframes scroll{to{transform:translateX(-50%)}}section{top:16.5%}.weather{padding-block:1.6vw}.devices{display:flex;gap:1vw;margin-top:1.35vw}.devices button{flex:1;display:grid;justify-items:center;gap:.6vw;padding:1vw 0;border-radius:1.2vw;color:#dce9f6;background:#ffffff0e;border:1px solid #ffffff18}.devices svg{width:3vw;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}.devices button[aria-pressed=true]{background:#caf2ee;color:#10343d}.devices button:hover{border-color:#caf2ee}#lamp[data-mode="0"]{background:#caf2ee;color:#10343d}#lamp[data-mode="1"]{background:#ffda97;color:#503610}#lamp[data-mode="1"] svg{fill:#fff3cc}#lamp span{white-space:nowrap}
+.devices button{min-width:0;font-size:1.28vw}
+dialog{width:min(94vw,74vh,480px);font:clamp(13px,2.55vh,18px) Arial,sans-serif;background:linear-gradient(150deg,#203b51,#101d2c);color:white;border:1px solid #ffffff30;border-radius:1.4em;padding:1.25em;box-shadow:0 20px 80px #0007}
+dialog::backdrop{background:#04101bbb;backdrop-filter:blur(5px)}
+dialog button{padding:0;height:2.85em;border-radius:.8em}
+dialog button:active{background:#a7ede3;color:#143446}
+#keys,.controls,.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:.55em;margin-top:.8em}
 
-  .glass{background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(4px)}
-  .label{font-size:11px;color:var(--muted);letter-spacing:.12em}
+#keys{height:17em;grid-template-rows:repeat(5,1fr)}
+#keys button{height:100%;min-width:0}
+#keys.tvgrid{grid-template-columns:repeat(4,1fr)}
+#keys.tvgrid button:nth-child(-n+3){background:#39617b}
+#keys.tvgrid button:nth-child(3){grid-column:span 2}
+#keys.tvgrid button:last-child{grid-column:4;grid-row:4/6}
+#keys.tvgrid button:nth-last-child(2){grid-column:4;grid-row:2/4}
+#keys.pad{grid-template-rows:repeat(4,1fr)}
+.pad button:nth-child(-n+5){border-radius:3em}
+.pad button:nth-child(3){background:#a7ede3;color:#123847}
+.pad button:nth-child(8){background:#be2936;font-weight:bold}
+#keys.play{grid-template-rows:repeat(3,1fr)}
+.play button{display:grid;place-content:center;gap:.4em}
+.play span{font-size:1.35em;color:#a7ede3}
+.play button:nth-child(7) span{color:#ff8686}
+.controls{border-top:1px solid #ffffff24;padding-top:.8em}
+.controls button:first-child{grid-column:span 2;color:#ffb6aa;background:#743b455e}
+#status{display:block;text-align:center;padding:.75em 0 0;color:#a7ede3;font-size:.87em}
+#tv{font-size:min(2.45dvh,3.8vw,18px);width:min(94vw,84dvh,510px)}
+#tv button:active{filter:brightness(1.4)}
+#closeTV{width:2em;height:2em;border-radius:50%}
 
-  /* 上部バー */
-  #topbar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-radius:12px}
-  #clock{font-size:22px;font-weight:800}
-  #date{font-size:12px;color:#c8d8ea;margin-left:10px}
-  #dimNote{font-size:10px;color:#8fa9c4;margin-left:10px}
-  #topRight{display:flex;align-items:center;gap:10px;font-size:13px}
-  #saleBanner{display:none;background:#e88f2a;color:#23160a;border-radius:999px;padding:3px 10px;font-weight:700;font-size:11px}
-  #miniWeather{display:flex;align-items:center;gap:5px}
-  #miniWeather svg{width:18px;height:18px}
+#landscape,#landscape img,#landscape:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#landscape img{object-fit:cover;opacity:0;transition:opacity 1.3s ease}
+#landscape img.current{opacity:1}
+#landscape:after{content:"";background:linear-gradient(#08182e36,#03183115 55%,#0415289c)}
+main[data-page="1"] #landscape:after{background:#04132677}
+article,.tile:not(.photo),header,#ticker,#auto,#wall{background:linear-gradient(125deg,#132a40ad,#08192d99);backdrop-filter:blur(.75vw) saturate(1.2);-webkit-backdrop-filter:blur(.75vw) saturate(1.2);border:1px solid #ffffff40;box-shadow:0 .4vw 2vw #0002}
+.weather{background:radial-gradient(circle at 83% 47%,#ffcf7622,transparent 33%),linear-gradient(120deg,#103554a8,#11233977)}
+header,#ticker{background:#0b2136c9}
+#wall{position:absolute;left:7vw;font-size:.82em}
+#wall:hover,#auto:hover,.tile:not(.photo):hover{background:#183852dc}
+#num{color:white;text-shadow:0 1px 4px #000}
+@media(prefers-reduced-motion:reduce){#landscape img{transition:none}}
+.headline{display:grid;grid-template-columns:38% 1fr;gap:1.65vw;padding:1.15vw;grid-template-rows:minmax(0,1fr);min-height:0}.storyPic{background:var(--pic) center 48%/cover;border-radius:1vw}.storyCopy{display:flex;flex-direction:column;justify-content:space-between;padding:.6vw .65vw .6vw 0}.storyTitle{font-weight:700;font-size:2.25vw;line-height:1.4;text-wrap:balance}.storyCopy small{display:flex;align-items:center;justify-content:space-between;font-size:1.25vw}.storyCopy small span{font-size:1.8vw;color:#a7ede3}.weather{display:grid;grid-template-columns:100%;grid-template-rows:auto 1fr auto auto;padding:1.45vw 1.8vw 0;background:linear-gradient(90deg,#092848ad,transparent 90%),linear-gradient(0deg,#062443df,transparent 70%),url(https://hissy5959.github.io/horizon-home/preview/assets/0.jpg) center 10%/cover; text-shadow:0 1px 4px #0b284580}.weather b{color:white;letter-spacing:.06em}.temp{font-size:6.6vw}.temp sup{font-size:2.7vw}.weather .row{gap:1.6vw}.weather .stats{border:0;padding:0 0 .9vw;font-size:1.3vw;color:white}.weather .stats em{font-size:1.85vw}.hours{display:flex;justify-content:space-around;background:#071c346e;backdrop-filter:blur(7px);margin:0 -1.8vw;padding:.85vw .6vw;border-top:1px solid #ffffff4a}.hours div{display:grid;justify-items:center;gap:.32vw;line-height:1.1;font-size:1.55vw;flex:1}.hours div+div{border-left:1px solid #ffffff26}.hours small{color:#e5f1ff}.hours svg{width:2.35vw;height:2.35vw}.outside{display:grid;grid-template-columns:auto auto;gap:.35vw 1.75vw;align-items:center;margin:0 0 0 auto;padding:.65vw 1vw;border-radius:1vw;background:#09244069;line-height:1.25;font-size:1.33vw}.outside dd{margin:0;text-align:right;font-size:1.55vw;font-weight:600}.weather .stats{padding-top:.35vw}@media(min-aspect-ratio:17/10){.hours{padding-block:.45vw}.weather{padding-top:1vw}}
+#weekBtn{margin-left:auto;background:none;padding:0;font-size:1.25vw;text-shadow:0 1px 3px #16344c}
+#weekBtn:after{content:"";position:absolute;inset:0;z-index:3}
+.weather:focus-within{outline:2px solid #adeae2;outline-offset:-3px}
+#week{width:min(92vw,830px);font-size:min(2vw,3.1vh,20px);background:linear-gradient(135deg,#254966,#10253a 76%);padding:1.5em}
+#week button{height:2em;width:2em}
+#week table{width:100%;border-collapse:collapse;text-align:center;margin-top:1em;font-variant-numeric:tabular-nums}
+#week th{font-size:.8em;color:#cce3f4;font-weight:400;padding-bottom:.6em}
+#week td{border-top:1px solid #c1e3ff24;padding:.46em 0}
+#week td:first-child{text-align:left}
+#week td:nth-child(3){color:#ffcf9d}
+#week td:nth-child(4){color:#9ddaff}
+#week svg{width:1.65em;vertical-align:middle;margin-right:.6em}
+#week tbody tr:first-child{background:#9cdbff0d}
+#week .row{gap:.7em}
+#week b{letter-spacing:0}
 
-  /* メイン2カラム */
-  #main{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;flex:1;min-height:0;align-items:start}
-  #weather{padding:14px;display:flex;flex-direction:column;overflow:hidden}
-  #wNow{display:flex;align-items:center;gap:12px;margin-top:6px}
-  #wIcon svg{width:56px;height:56px}
-  #wTemp{font-size:44px;font-weight:800}
-  #wDetails{font-size:12px;color:#c8d8ea;line-height:1.7;margin-top:4px}
-  #weeklySlide{margin-top:12px;border-top:1px solid rgba(255,255,255,.1);padding-top:8px}
-  #weeklyView{overflow:hidden;margin-top:5px}
-  #weeklyTrack{display:inline-flex;white-space:nowrap;animation:tick 38s linear infinite;font-size:12.5px;padding:2px 0}
-  #weeklyTrack span{margin-right:26px}
-  #weeklyTrack svg{width:16px;height:16px;vertical-align:-3px}
-  #weeklyTrack .pop{color:var(--accent)}
-
-  /* 左カラム（天気＋ライブカメラ） */
-  #leftCol{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;overflow:hidden;align-self:stretch}
-  #leftCol #weather{flex-shrink:0}
-  #livecam{padding:10px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;overflow:hidden}
-  #livecamHead{display:flex;align-items:center;gap:8px;padding:0 2px}
-  #liveDot{width:8px;height:8px;border-radius:50%;background:#ff5252;box-shadow:0 0 8px #ff5252;flex-shrink:0}
-  #livecamTitle{font-size:12.5px;font-weight:700;color:var(--text)}
-  #livecamCount{margin-left:auto;font-size:11px;color:var(--muted)}
-  #livecamFrame{flex:1;min-height:0;border-radius:10px;overflow:hidden;background:#000}
-  #livecamFrame iframe{width:100%;height:100%;border:0;display:block}
-
-  #infoPanel{background:var(--panel-dark);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;align-self:start;min-height:0}
-  #card{display:block;text-decoration:none;color:var(--text);margin-top:12px;cursor:pointer}
-  #cardCat{display:inline-block;background:#33506e;color:#dcebfb;border-radius:999px;padding:3px 12px;font-weight:800;font-size:12px}
-  #cardCat.sale{background:#e88f2a;color:#23160a}
-  #cardImg{position:relative;height:170px;border-radius:10px;overflow:hidden;background-color:#0a1526;background-size:cover;background-position:center}
-  #cardImg #cardCat{position:absolute;left:10px;bottom:10px}
-  #cardTitle{font-size:24px;font-weight:800;line-height:1.5;margin-top:12px;min-height:72px}
-  #cardMeta{font-size:12px;color:var(--muted);margin-top:10px}
-  #cardDots{margin-top:12px;font-size:9px;color:var(--muted);letter-spacing:.3em;min-height:12px}
-  #raceStrip{margin-top:10px;font-size:11px;color:#c8d8ea;background:rgba(255,255,255,.07);border-radius:8px;padding:6px 9px}
-
-  /* スマートホーム帯 */
-  #smarthome{display:flex;gap:10px;align-items:stretch;padding:10px 14px;flex-shrink:0}
-  #room{min-width:180px}
-  #roomTemp{font-size:20px;font-weight:800}
-  #roomTemp .hum{font-size:14px;font-weight:600}
-  #comfort{font-size:11px;color:var(--good)}
-  #comfort.unset{color:var(--muted)}
-  #appliances{flex:1;display:flex;gap:8px}
-  .appliance{flex:1;background:rgba(255,255,255,.1);border:1px solid transparent;border-radius:10px;color:var(--text);font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:9px 0;font-family:inherit}
-  .appliance:active{background:rgba(255,255,255,.22)}
-  .appliance .sub{display:flex;gap:4px}.appliance{flex-direction:column;padding:5px 0}.appliance .sub button{min-height:30px;padding:5px 8px}
-  .appliance .sub button{background:rgba(255,255,255,.14);border:0;color:var(--text);border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:inherit}
-
-  /* ニュースティッカー（色は全体に合わせて濃紺） */
-  #ticker{display:flex;align-items:center;border-radius:10px;overflow:hidden}
-  #tickerLabel{background:#33506e;color:#dcebfb;font-size:11px;font-weight:800;padding:8px 10px;white-space:nowrap}
-  #tickerView{overflow:hidden;flex:1}
-  #noteDraftBanner{margin-top:10px;padding:11px 16px;border-radius:12px;background:rgba(65,184,131,.20);border:1px solid rgba(65,184,131,.55);color:#eafff3;font-size:16px;font-weight:700;cursor:pointer}
-  #tickerTrack{display:inline-flex;white-space:nowrap;animation:tick 60s linear infinite;padding:7px 0;font-size:12px}
-  #ticker.paused #tickerTrack{animation-play-state:paused}
-  #tickerTrack a{color:var(--text);text-decoration:none;margin-right:28px}
-  #tickerTrack a b{color:var(--accent);font-weight:700}
-  @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-
-  #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:rgba(5,10,20,.9);border:1px solid var(--line);color:var(--text);padding:8px 14px;border-radius:999px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
-
-  #homeControlStatus{flex:0 0 135px;display:flex;flex-direction:column;gap:4px;justify-content:center;text-align:center;font-size:11px;color:var(--muted)}
-  #homeAuth{color:var(--text);background:rgba(255,255,255,.16);border:0;border-radius:7px;padding:6px 8px;font:inherit;cursor:pointer}
-  #homeUnlock{position:fixed;inset:0;background:rgba(4,9,18,.82);z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}
-  #homeUnlock[hidden]{display:none}
-  #homeUnlockPanel{width:min(100%,360px);background:#16273b;border:1px solid var(--line);padding:20px;border-radius:14px;color:var(--text)}
-  #homeUnlockPanel input{width:100%;padding:10px;margin:12px 0;background:#0a1422;color:white;border:1px solid var(--line);border-radius:6px;font-size:16px}
-  #homeUnlockPanel button{font-size:16px;padding:8px 12px;border-radius:6px;border:0;margin-right:8px}
-  #homeFeedback{line-height:1.35;min-height:2em;overflow-wrap:anywhere}
-  [data-scene]:disabled{opacity:.52;cursor:wait}
-  @media(max-width:850px){#homeControlStatus{flex-basis:96px;font-size:10px}#smarthome{gap:5px;padding:8px}#room{min-width:120px}}
+.press{grid-template-columns:100%;grid-template-rows:4.2vw 1fr;gap:1vw}
+.cats{display:flex;align-items:center;gap:.45vw}.cats strong{font-size:2vw;margin-right:1vw}
+.cats button{background:#081c30b8;padding:.65em 1.35em;font-size:1.32vw}
+.cats button[aria-pressed=true]{background:#caf2ee;color:#10343d}
+.spread{display:grid;grid-template-columns:1.85fr 1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:1vw;min-height:0}
+.spread .photo{background:linear-gradient(transparent 12%,#02091455 42%,#020914f5),var(--pic) center/cover;padding:1.25vw;gap:.5vw;border-radius:1.3vw;box-shadow:0 .5vw 1vw #0002}
+.spread .photo:hover{border-color:#caf2ee}
+.spread span{font-weight:700;line-height:1.4;font-size:1.56vw;text-wrap:balance}
+.spread b{letter-spacing:.04em;text-shadow:0 1px 4px #000}
+.spread .photo:first-child,.pair .photo{grid-row:span 2;padding:2.35vw;gap:1vw}
+.spread .photo:first-child span,.pair .photo span{font-size:2.85vw}
+.pair{grid-template-columns:1fr 1fr}
+#reader{width:min(86vw,740px);font-size:clamp(14px,1.6vw,22px);padding:0}
+#reader img{width:100%;height:37vh;object-fit:cover}#reader button{position:absolute;right:.8em;top:.8em;background:#061a30cf;width:2.3em;height:2.3em}
+#reader div{padding:1.4em}#reader h2{font-size:1.4em}#reader p{line-height:1.8;margin-bottom:0}
+#track{animation-duration:135s}
+main:has(~ #reader[open]) #track{animation-play-state:paused}.storyTitle{font-size:2.05vw}
+main[data-page="3"]{height:100dvh}
+#cinema,#film,.reel,#veil{position:absolute;inset:0;width:100%;height:100%}
+#cinema{background:#071220;isolation:isolate}
+#film{padding:0;border-radius:0;background:transparent;overflow:hidden}
+.reel{object-fit:cover;opacity:0;transition:opacity 1.5s ease}
+.reel.ready{opacity:1}
+#veil{background:linear-gradient(#05162566,transparent 32%,transparent 48%,#061422b8 98%);pointer-events:none}
+#cinema .clock{pointer-events:none;top:30%;text-shadow:0 2px 18px #00182e99}
+#cinema .clock h1{font-size:min(9vw,17vh);margin:.1em 0;font-weight:300}
+#cinema .caption{bottom:16%;left:4%;right:4%;text-shadow:0 1px 5px #0009;pointer-events:none}
+#cinema .caption button{pointer-events:auto;background:#081e32af;border:1px solid #ffffff45;backdrop-filter:blur(12px);font-size:1.35vw}
+#cinema .caption button:hover{background:#234864da}
+#cinema h2{font-size:2.45vw;margin:.22em 0}
+#cinema b{color:#dcfff6}
+main.pure :is(header,footer,#ticker,#veil,.clock,.caption){visibility:hidden}
+#picker{width:min(91vw,1000px);font-size:min(1.65vw,2.8vh)}
+#pickerGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.8em;margin-top:1.2em}
+#pickerGrid button{height:auto;border-radius:.85em;overflow:hidden;border:2px solid transparent}
+#pickerGrid button[aria-pressed=true]{border-color:#a7ede3;background:#a7ede3;color:#112939}
+#pickerGrid img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+#pickerGrid span{display:block;padding:.55em 0}
+#picker .row button{padding:0 1em}
+#picker p{color:#cadceb;font-size:.88em;margin:1.2em 0 0}
+#picker button:focus-visible{outline:2px solid white}
+@media(prefers-reduced-motion:reduce){.reel{transition:none}}
+#conditions{display:flex;align-items:center;gap:1.3vw}#mini svg{width:1.8vw;vertical-align:middle}#roomReading{font-size:1.18vw}.weather.pending{background:#123451}.weather .hours:empty{visibility:hidden}.camera{position:relative;display:grid;place-items:center;background:#081520;overflow:hidden}
+.camera.scene{position:absolute;inset:0}
+.camera iframe{position:absolute;width:100%;height:100%;border:0}
+.camera button,#notice:not(:empty){position:absolute;bottom:1vw;background:#081520df;padding:.7em 1em;border-radius:2em;z-index:2}
+.camera:not(.scene) iframe{pointer-events:none}
+.camera:not(.scene) button{inset:0;background:linear-gradient(transparent 60%,#041527);display:flex;align-items:end;border-radius:0}
+#notice:not(:empty){position:fixed;bottom:12%;z-index:10}
+.spread span,.storyTitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.spread.pair{grid-template-columns:1fr 1fr}
+.switchBox{flex:1.5;display:grid;grid-template-rows:auto 1fr;align-items:center;gap:.4vw;font-size:1.25vw;text-align:center;min-width:0}
+.switchBox div{display:flex;gap:.25vw;height:100%}
+.devices .switchBox button{align-items:center;flex:1;padding:0;min-width:0;font-size:1.22vw;border-radius:.7vw;min-height:36px}
+.devices .switchBox button:first-child{background:#b6ebe5;color:#102431}
+button:disabled{opacity:.45;cursor:default}
 </style>
-</head>
-<body>
-<div id="bgFallback"></div>
-<div id="bgA" class="bgLayer"></div>
-<div id="bgB" class="bgLayer"></div>
-<div id="dim"></div>
-
-<div id="app">
-  <header id="topbar" class="glass">
-    <div id="reloadArea" title="タップで最新版に更新"><span id="clock">--:--</span><span id="date"></span><span id="dimNote">夜22時〜自動減光 ・ 時計タップで更新 ・ v2.2</span></div>
-    <div id="topRight">
-      <span id="saleBanner"></span>
-      <span id="miniWeather"><span id="miniIcon"></span><span id="miniText">京都 --°</span></span>
-    </div>
-  </header>
-
-  <div id="ticker" class="glass">
-    <div id="tickerLabel">NEWS</div>
-    <div id="tickerView"><div id="tickerTrack"><a>ニュースを取得中…</a></div></div>
-  </div>
-
-  <div id="noteDraftBanner" hidden>📝 noteの下書きができました「<span id="noteDraftTitle"></span>」— タップで開く</div>
-
-  <div id="main">
-    <div id="leftCol">
-    <section id="weather" class="glass">
-      <div class="label">WEATHER ・ 京都</div>
-      <div id="wNow"><span id="wIcon"></span><span id="wTemp">--°</span></div>
-      <div id="wDetails">天気を取得中…</div>
-      <div id="weeklySlide">
-        <div class="label">週間予報</div>
-        <div id="weeklyView"><div id="weeklyTrack"></div></div>
-      </div>
-    </section>
-
-    <section id="livecam" class="glass">
-      <div id="livecamHead">
-        <span id="liveDot"></span>
-        <span class="label">LIVE CAMERA</span>
-        <span id="livecamTitle"></span>
-        <span id="livecamCount"></span>
-      </div>
-      <div id="livecamFrame"><iframe id="livecamPlayer" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media" allowfullscreen title="ライブカメラ"></iframe></div>
-    </section>
-    </div>
-
-    <section id="infoPanel">
-      <div class="label">NEWS ＆ SALE</div>
-      <a id="card" target="_blank" rel="noopener">
-        <div id="cardImg"><span id="cardCat" class="news">ニュース</span></div>
-        <div id="cardTitle">ニュースを取得中…</div>
-        <div id="cardMeta"></div>
-      </a>
-      <div id="cardDots"></div>
-      <div id="raceStrip">競馬カレンダー：読み込み中…</div>
-    </section>
-  </div>
-
-  <section id="smarthome" class="glass">
-    <div id="room">
-      <div class="label">自分の部屋 ・ 室内</div>
-      <div id="roomTemp">--.-° <span class="hum">湿度 --%</span></div>
-      <div id="comfort" class="unset">温湿度は未設定です</div>
-    </div>
-    <div id="appliances">
-      <div class="appliance" style="cursor:default">照明<span class="sub"><button data-scene="lightOn">ON</button><button data-scene="lightOff">OFF</button></span></div>
-      <div class="appliance" style="cursor:default">テレビ<span class="sub"><button data-scene="tvOn">電源</button></span></div>
-      <div class="appliance" style="cursor:default">エアコン
-        <span class="sub">
-          <button data-scene="airconOn">ON</button>
-          <button data-scene="airconOff">OFF</button>
-        </span>
-      </div>
-    </div>
-    <div id="homeControlStatus"><span id="homeMode" class="label">TEST</span><button id="homeAuth" type="button" hidden>認証</button><span id="homeFeedback" role="status" aria-live="polite">家電は操作されません</span></div>
-  </section>
-</div>
-<div id="toast"></div>
+<output id="notice" role="status"></output><main><div id="landscape" aria-hidden="true"></div><header><time onclick="location.reload()"></time><span id="day"></span><small>HORIZON HOME　/　V2</small><span class="right" id=mini>京都</span></header>
+<div id="ticker"><strong>NEWS</strong><div id="window"><div id="track"></div></div></div><div id="view"></div><footer><small id="num"></small><button id="wall" onclick="nextPhoto()">背景を変更</button><nav></nav><button id="auto" onclick="cycle()">▷　自動巡回</button></footer></main><dialog id="picker" aria-label="風景を選ぶ"><div class=row><strong>RELAX</strong><span>風景を選ぶ</span><button class=right onclick="chooseFilm(null)">時間帯に合わせる</button><button aria-label="閉じる" onclick="picker.close()">×</button></div><div id=pickerGrid></div><p>風景を選ぶと固定されます。映像をタップすると時計やメニューを隠せます。</p></dialog>
+<dialog id="reader" aria-labelledby="readTitle"><img alt=""><button onclick="reader.close()" aria-label="閉じる">×</button><div><b></b><h2 id="readTitle"></h2><p></p></div></dialog><dialog id="week" aria-labelledby="weekTitle">
+<div class=row><span id=weekTitle>京都市の週間予報</span><small>Open-Meteo</small><button class=right aria-label="閉じる" onclick="week.close()">×</button></div>
+<table><thead><tr><th>日付</th><th>天気</th><th>最高</th><th>最低</th><th>降水確率</th></tr></thead><tbody></tbody></table></dialog>
 <script>
-/* ============================================================
-   HORIZON HOME 設定（ここだけ編集すれば大抵のことは済みます）
-   ============================================================ */
-const CONFIG = {
-  // 家電の直接操作：空欄のままならローカルデモ。既存Workerに認証付きルートを実装後のみ設定する。
-  controlEndpoint: '/device/control',
-  // 天気の場所（京都）
-  lat: 35.0116, lon: 135.7681, placeName: '京都',
-
-
-
-  // 競馬カレンダー（下の帯に次の発走を表示するための設定）
-  jra: {
-    enabled: true,
-    beforeMin: 5,  // 発走の何分前から
-    afterMin: 5,   // 発走の何分後まで
-    // 開催日ごとの発走時刻リスト [時刻, レース名]
-    // 対象は「その日の開催場すべて」でも「京都だけ」でもOK（時刻順に並べる）
-    raceDays: {
-      '2026-10-25': [
-        ['11:30','京都4R'],['12:20','京都5R'],['12:50','京都6R'],
-        ['13:20','京都7R'],['13:50','京都8R'],['14:25','京都9R'],
-        ['15:00','京都10R'],['15:40','京都11R 菊花賞'],['16:30','京都12R'],
-      ],
-      // '2026-11-01': [['15:40','東京11R 天皇賞（秋）']],
-    },
-  },
-
-  // 重賞カレンダー（下の帯に出す「次の重賞」）
-  gradedRaces: [
-    { date:'2026-10-25', name:'菊花賞', grade:'GⅠ', venue:'京都', time:'15:40' },
-    { date:'2026-11-01', name:'天皇賞（秋）', grade:'GⅠ', venue:'東京', time:'' },
-    // 以降は分かったものから追加してください
-  ],
-
-  // 左下のライブカメラ（YouTubeライブ配信を rotateMin 分ごとに自動で切り替え）
-  // 配信が再起動するとIDが変わることがあります。その場合は新しいIDに差し替えてください。
-  liveCameras: {
-    rotateMin: 10,
-    list: [
-      { name: '嵐山・渡月橋（京都）',           id: '2WB7nCKjijg' },
-      { name: '竹林の小径（京都）',             id: 'JLlY6Cg17cc' },
-      { name: '京都駅前（京都）',               id: 'ABJKHT5ZrF4' },
-      { name: '伏見稲荷（京都）',               id: 'evMpyQnPwxQ' },
-      { name: '浅草・宝蔵門（東京）',           id: 'NsFHt76uwh8' },
-      { name: '東京駅・丸の内（東京）',         id: 'ZN4gh5IOowM' },
-      { name: 'お台場・レインボーブリッジ（東京）', id: 'V1rDmWK4Dd8' },
-    ],
-  },
-
-  // Amazonの大型セール（期間中だけ上部にバナーを表示）
-  saleEvents: [
-    // { name:'ブラックフライデー', start:'2026-11-27', end:'2026-12-01' },
-  ],
-
-  // Siriショートカットの名前（SwitchBotのシーンをショートカット化した名前）
-  // 空のままだと、ボタンを押したときに案内が出ます。
-  shortcuts: {
-    light: '照明オンオフ',
-    tv: 'テレビオンオフ',
-    airconOn: 'エアコンON',
-    airconOff: 'エアコンOFF',
-  },
-
-  // ニュース取得に使う中継（任意）。自前のWorkerを使う場合は
-  // 'https://あなたのWorker/rss?url=' のように末尾を ?url= にして指定。
-  // 指定した中継が失敗した場合は公開プロキシ（allorigins → codetabs）へ順に切り替えます。
-  newsImagePrefix: 'https://horizon-news-image.hissy5599.workers.dev/',
-  newsProxyPrefix: 'https://horizon-home-proxy.hissy5599.workers.dev/rss?url=',
-
-  // 室内の温湿度（SwitchBot中継URL。cloudflare-worker.js 参照）
-  // 例: 'https://horizon-home-proxy.example.workers.dev/'
-  // 空のままだと室温・湿度は「未設定」表示になります。
-  // ※ SwitchBotのトークン/シークレットをこのファイルに直接書かないこと！
-  roomProxyUrl: 'https://horizon-home-proxy.hissy5599.workers.dev/',
-
-  // 背景写真プール（Unsplash）。天気×時間帯でグループが選ばれ、その中からランダム表示。
-  backgrounds: {
-    clearDay:  ['photo-1500382017468-9049fed747ef','photo-1507525428034-b723cf961d3e','photo-1469474968028-56623f02e42e','photo-1441974231531-c6227db76b6e'],
-    clearDusk: ['photo-1506905925346-21bda4d32df4','photo-1472214103451-9374bd1c798e','photo-1500530855697-b586d89ba3ee'],
-    night:     ['photo-1519681393784-d120267933ba','photo-1419242902214-272b3f66ee7a','photo-1514565131-fce0801e5785'],
-    cloudyDay: ['photo-1470071459604-3b5ec3a7fe05','photo-1447752875215-b2761acb3c5d','photo-1503435980610-a51f3ddfee50'],
-    cloudyDusk:['photo-1470071459604-3b5ec3a7fe05','photo-1500530855697-b586d89ba3ee'],
-    rainDay:   ['photo-1433086966358-54859d0ed716','photo-1518837695005-2083093ee35b','photo-1470071459604-3b5ec3a7fe05'],
-    rainDusk:  ['photo-1433086966358-54859d0ed716','photo-1519501025264-65ba15a82390'],
-    snowDay:   ['photo-1519681393784-d120267933ba','photo-1470071459604-3b5ec3a7fe05'],
-    snowDusk:  ['photo-1519681393784-d120267933ba'],
-  },
-};
-const UNSPLASH = id => `https://images.unsplash.com/${id}?q=80&w=1600&auto=format&fit=crop`;
-
-/* ---------- 天気アイコン（SVG） ---------- */
+const week=document.querySelector('#week')
+function showWeek(){renderData();week.showModal()}
+week.onclick=e=>{const b=week.getBoundingClientRect();if(e.target===week&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))week.close()}
+</script>
+<dialog id="tv" aria-label="テレビリモコン">
+<div class=row><strong>TV</strong><small>リビング　/　電源のみ対応</small><button class=right id=closeTV aria-label="閉じる" onclick="remote.close()">×</button></div>
+<div class=tabs><button onclick="panel(0)">テレビ</button><button onclick="panel(1)">Google TV</button><button onclick="panel(2)">再生・録画</button></div>
+<div id=keys></div>
+<div class=controls><button>⏻　電源</button><button>入力切替</button><button>音量 −</button><button>消音</button><button>音量 ＋</button></div>
+<output id=status>プレビュー中　・　実機への送信なし</output>
+</dialog>
+<script>
+const remote=document.querySelector('#tv'),keys=document.querySelector('#keys');
+function panel(g){
+ remote.querySelectorAll('.tabs button').forEach((b,i)=>{
+   b.classList.toggle('on',i===g);b.setAttribute('aria-pressed',i===g)
+ })
+ keys.className=['tvgrid','pad','play'][g]
+ const labels=[
+ ['地デジ','BS','番組表',1,2,3,4,5,6,7,8,9,10,11,12,'CH ＋','CH −'],
+ ['▲','◀','決定','▶','▼','戻る','ホーム','YouTube'],
+ ['早戻し','再生','早送り','前へ','一時停止','次へ','録画','停止','録画リスト']
+ ][g]
+ const pos=['1/2','2/1','2/2','2/3','3/2','4/1','4/2','4/3']
+ const icons=['◀◀','▶','▶▶','|◀','Ⅱ','▶|','●','■','☷']
+ keys.replaceChildren(...labels.map((text,i)=>{
+   const b=document.createElement('button')
+   if(g===1)b.style.gridArea=pos[i]
+   b.dataset.name=g===1&&i<5?['上','左','決定','右','下'][i]:typeof text==='number'?text+'チャンネル':text
+   b.disabled=connected; b.setAttribute('aria-label',b.dataset.name)
+   if(g===2)b.innerHTML='<span aria-hidden="true">'+icons[i]+'</span>'
+   b.append(String(text));return b
+ }))
+ document.querySelector('#status').textContent=connected?'電源のみ接続':'操作見本　・　実機への送信なし'
+}
+remote.onclick=e=>{
+ const key=e.target.closest('#keys button,.controls button');if(key)command(key.matches('.controls button:first-child')?'tvOn':null,key.dataset.name||key.textContent)
+ const box=remote.getBoundingClientRect();if(e.target===remote&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))remote.close()
+}
+</script>
+<script>
 const ICONS = {
   sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffd76a"/><g stroke="#ffd76a" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></g></svg>',
   sunCloud: '<svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3.4" fill="#ffd76a"/><path d="M8 21a4.5 4.5 0 1 1 .7-8.93A5.5 5.5 0 0 1 19.2 13 3.9 3.9 0 0 1 18.5 21H8z" fill="#cfd8e3"/></svg>',
@@ -316,562 +185,484 @@ function iconFor(code){
   if (code >= 95) return ICONS.thunder;
   return ICONS.cloud;
 }
-function groupFor(code){ // 背景用の天気グループ
-  if (code === 0 || code === 1) return 'clear';
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return 'rain';
-  return 'cloudy';
-}
 
-/* ---------- 小物 ---------- */
-const $ = s => document.querySelector(s);
-const pad = n => String(n).padStart(2,'0');
-const todayKey = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-let toastTimer = null;
-function toast(msg){
-  const t = $('#toast'); t.textContent = msg; t.style.opacity = 1;
-  clearTimeout(toastTimer); toastTimer = setTimeout(()=> t.style.opacity = 0, 2600);
+const forecastURL='https://api.open-meteo.com/v1/forecast?latitude=35.0116&longitude=135.7681&timezone=Asia%2FTokyo&wind_speed_unit=ms&forecast_days=8&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,weather_code,is_day'
+const readings={weather:null,room:null}
+const messages={weather:'取得中',room:'取得中'}
+const labels={sun:'晴れ',sunCloud:'晴れ',cloud:'曇り',fog:'霧',drizzle:'霧雨',rain:'雨',snow:'雪',thunder:'雷雨'}
+function condition(code,day=1){
+ if(!Number.isFinite(code))return ['—','']
+ const icon=iconFor(code)
+ const label=labels[Object.keys(ICONS).find(k=>ICONS[k]===icon)]||'曇り'
+ return [label,!day&&code<=1?'<svg viewBox="0 0 24 24"><path fill="#ffe89c" d="M19 17A10 10 0 0 1 8 2a10.5 10.5 0 1 0 11 15Z"/></svg>':icon]
 }
-
-/* ---------- 時計と夜間減光 ---------- */
-function tickClock(){
-  const now = new Date();
-  $('#clock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-  const w = ['日','月','火','水','木','金','土'][now.getDay()];
-  $('#date').textContent = `${now.getMonth()+1}月${now.getDate()}日（${w}）`;
-  // 減光: 22:00〜6:00 を最大0.42、30分かけて出入り
-  const mins = now.getHours()*60 + now.getMinutes();
-  const ramp = (start, len) => Math.min(1, Math.max(0, (mins - start) / len));
-  let o = 0;
-  if (mins >= 22*60) o = ramp(22*60, 30);
-  else if (mins < 6*60) o = 1 - ramp(5*60+30, 30);
-  $('#dim').style.opacity = (o * 0.42).toFixed(2);
-}
-setInterval(tickClock, 1000); tickClock();
-
-/* ---------- 天気（Open-Meteo） ---------- */
-let weatherState = null; // {code, sunrise, sunset}
-async function loadWeather(){
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}` +
-    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m` +
-    `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max` +
-    `&timezone=Asia%2FTokyo&forecast_days=8`;
-  try {
-    const res = await fetch(url); const d = await res.json();
-    const c = d.current, dy = d.daily;
-    weatherState = { code: c.weather_code, sunrise: dy.sunrise[0], sunset: dy.sunset[0] };
-    $('#wIcon').innerHTML = iconFor(c.weather_code);
-    $('#wTemp').textContent = `${Math.round(c.temperature_2m)}°`;
-    $('#miniIcon').innerHTML = iconFor(c.weather_code);
-    $('#miniText').textContent = `${CONFIG.placeName} ${Math.round(c.temperature_2m)}°`;
-    $('#wDetails').innerHTML =
-      `体感 ${Math.round(c.apparent_temperature)}° ・ 湿度 ${Math.round(c.relative_humidity_2m)}% ・ 高 ${Math.round(dy.temperature_2m_max[0])}° / 低 ${Math.round(dy.temperature_2m_min[0])}°<br>` +
-      `降水確率 ${Math.round(dy.precipitation_probability_max[0] ?? 0)}% ・ 風 ${Math.round(c.wind_speed_10m)}m/s`;
-    // 週間予報（明日からの7日分をパネル内でスライド表示）
-    const wd = ['日','月','火','水','木','金','土'];
-    let wk = '';
-    for (let i = 1; i <= 7 && i < dy.time.length; i++){
-      const dt = new Date(dy.time[i] + 'T00:00:00');
-      const label = `${dt.getMonth()+1}/${dt.getDate()}（${wd[dt.getDay()]}）`;
-      const pop = dy.precipitation_probability_max[i];
-      wk += `<span>${label} ${iconFor(dy.weather_code[i])} ${Math.round(dy.temperature_2m_max[i])}° / ${Math.round(dy.temperature_2m_min[i])}°${pop != null && pop >= 30 ? ` <span class="pop">降水 ${Math.round(pop)}%</span>` : ''}</span>`;
-    }
-    $('#weeklyTrack').innerHTML = wk + wk; // 2周分つないで無限ループ
-    updateBackground(true);
-  } catch(e) {
-    $('#wDetails').textContent = '天気を取得できませんでした（通信を確認してください）';
-  }
-}
-loadWeather(); setInterval(loadWeather, 15*60*1000);
-
-/* ---------- 背景（天気×時間帯でプールからランダム） ---------- */
-let bgFlip = false, lastBg = localStorage.getItem('hh-last-bg') || '';
-function daypart(){
-  if (!weatherState) { const h = new Date().getHours(); return (h>=6&&h<17)?'Day':(h>=17&&h<19)?'Dusk':'Night'; }
-  const now = new Date();
-  const sr = new Date(weatherState.sunrise), ss = new Date(weatherState.sunset);
-  const m = 60*1000;
-  if (now < new Date(sr - 30*m) || now >= new Date(ss.getTime() + 30*m)) return 'Night';
-  if (now < new Date(sr.getTime() + 60*m)) return 'Dusk'; // 朝焼けも夕方プールで代用
-  if (now >= new Date(ss.getTime() - 60*m)) return 'Dusk';
-  return 'Day';
-}
-function updateBackground(force){
-  const group = weatherState ? groupFor(weatherState.code) : 'cloudy';
-  const dp = daypart();
-  const key = dp === 'Night' ? 'night' : group + dp;
-  const pool = (CONFIG.backgrounds[key] || CONFIG.backgrounds.cloudyDay || []).map(UNSPLASH);
-  if (!pool.length) return;
-  let next = pool[Math.floor(Math.random()*pool.length)];
-  if (pool.length > 1 && next === lastBg) next = pool[(pool.indexOf(next)+1) % pool.length];
-  lastBg = next; localStorage.setItem('hh-last-bg', next);
-  const showEl = bgFlip ? $('#bgA') : $('#bgB'), hideEl = bgFlip ? $('#bgB') : $('#bgA');
-  const img = new Image();
-  img.onload = () => { showEl.style.backgroundImage = `url("${next}")`; showEl.style.opacity = 1; hideEl.style.opacity = 0; bgFlip = !bgFlip; };
-  img.onerror = () => { /* 読めなければ今の背景のまま */ };
-  img.src = next;
-}
-setInterval(()=> updateBackground(false), 30*60*1000);
-
-/* ---------- セールバナー ---------- */
-function checkSale(){
-  const today = todayKey();
-  const ev = (CONFIG.saleEvents||[]).find(e => e.start <= today && today <= e.end);
-  const el = $('#saleBanner');
-  if (ev){ el.textContent = `${ev.name} 開催中`; el.style.display = 'inline-block'; }
-  else el.style.display = 'none';
-}
-checkSale(); setInterval(checkSale, 60*60*1000);
-
-/* ---------- 右パネル：ニュース＆セールの回転カード ---------- */
-let cardItems = [], cardIdx = 0, cardTimer = null;
-const CARD_IMAGES = {
-top: ['photo-1504711434969-e33886168f5c','photo-1495020689067-958852a7765e','photo-1585829365295-ab7cd400c167','photo-1475721027785-f74eccf877e2'],
-kyoto: ['photo-1493976040374-85c8e12f0c0e','photo-1545569341-9eb8b30979d9','photo-1528360983277-13d401cdc186','photo-1524413840807-0c3cb6fa808d'],
-ai: ['photo-1677442136019-21780ecad995','photo-1620712943543-bcc4688e7485','photo-1555255707-c07966088b7b','photo-1535378917042-10a22c95931a'],
-game: ['photo-1511512578047-dfb367046420','photo-1493711662062-fa541adb3fc8','photo-1560253023-3ec5d502959f','photo-1550745165-9bc0b252726f'],
-gadget: ['photo-1498049794561-7780e7231661','photo-1519389950473-47ba0277781c','photo-1531297484001-80022131f5a1','photo-1550745165-9bc0b252726f'],
-keiba: ['photo-1553284965-83fd3e82fa5a','photo-1450052590821-8bf91254a353','photo-1534773728080-33d31da27ae5'],
-sale: ['photo-1472851294608-062f824d29cc','photo-1483985988355-763728e1935b','photo-1441986300917-64674bd600d8','photo-1556742049-0cfed4f6a45d'],
-};
-let lastCardImg = '';
-function relTime(d){
-const t = d instanceof Date ? d.getTime() : new Date(d).getTime();
-const m = Math.max(1, Math.round((Date.now() - t) / 60000));
-if (m < 60) return `${m}分前`;
-const h = Math.round(m / 60);
-return h < 24 ? `${h}時間前` : `${Math.round(h / 24)}日前`;
-}
-let cardGeneration = 0;
-const articleImages = new Map();
-async function articleImage(item) {
-  const link = new URL(item.link);
-  const id = link.origin === 'https://news.google.com' &&
-    link.pathname.match(/^\/(?:rss\/)?articles\/([\w-]{12,2048})$/)?.[1];
-  if (!id) return '';
-  const hit = articleImages.get(id);
-  if (hit && hit.until > Date.now()) return hit.url;
-  let url = '';
-  const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(),7500);
-  try {
-    const res = await fetch(CONFIG.newsImagePrefix + id, {signal:controller.signal,referrerPolicy:'no-referrer'});
-    if (res.ok) url = safeHttpLink((await res.json()).image);
-  } catch {} finally { clearTimeout(timer); }
-  if (articleImages.size >= 120) articleImages.delete(articleImages.keys().next().value);
-  articleImages.set(id,{url,until:Date.now()+(url?21600000:600000)});
-  return url;
-}
-async function displayArticleImage(item,generation) {
-  const apply = async url => {
-    if (!url?.startsWith('https://') || generation !== cardGeneration) return false;
-    const photo = new Image();
-    photo.referrerPolicy = 'no-referrer';
-    const loaded = await new Promise(resolve=>{
-      photo.onload=()=>resolve(true);
-      photo.onerror=()=>resolve(false);
-      photo.src=url;
-    });
-    if (!loaded || generation !== cardGeneration || photo.naturalWidth < 120 || photo.naturalHeight < 70) return false;
-    photo.alt='';
-    photo.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
-    const frame=$('#cardImg');
-    frame.insertBefore(photo,frame.firstChild);
-    frame.style.backgroundImage='none';
-    return true;
-  };
-  if (item.image && await apply(safeHttpLink(item.image))) return;
-  if (generation === cardGeneration) await apply(await articleImage(item));
-}
-function showCard(){
-if (!cardItems.length) return;
-const pos = cardIdx % cardItems.length;
-const i = cardItems[pos];
-cardIdx++;
-const cat = $('#cardCat');
-cat.textContent = i.label;
-cat.className = i.cat === 'sale' ? 'sale' : 'news';
-const pool = CARD_IMAGES[i.cat] || CARD_IMAGES.top;
-let imgId = pool[Math.floor(Math.random()*pool.length)];
-if (pool.length > 1 && imgId === lastCardImg) imgId = pool[(pool.indexOf(imgId)+1) % pool.length];
-lastCardImg = imgId;
-$('#cardImg img')?.remove();
-$('#cardImg').style.backgroundImage = `url("https://images.unsplash.com/${imgId}?q=80&w=1200&auto=format&fit=crop")`;
-void displayArticleImage(i,++cardGeneration).catch(()=>{});
-$('#cardTitle').textContent = i.title;
-$('#cardMeta').textContent = `${i.label} ・ ${i.link.startsWith('https://news.yahoo.co.jp/')?'Yahoo!ニュース':'Google ニュース'} ・ ${relTime(i.date || Date.now())}`;
-const safeLink = safeHttpLink(i.link);
-if(safeLink) $('#card').href=safeLink; else $('#card').removeAttribute('href');
-const total = Math.min(cardItems.length, 20);
-const p = pos % total;
-$('#cardDots').textContent = Array.from({length: total}, (_, k) => k === p ? '●' : '○').join('');
-}
-function setCardItems(items, preserveCurrent=false){
-if (!items || !items.length) return;
-const previous=cardItems.length ? cardItems[(cardIdx-1+cardItems.length)%cardItems.length] : null;
-cardItems = items;
-const retained=preserveCurrent && previous ? cardItems.findIndex(i=>i.link===previous.link) : -1;
-if(retained>=0 && previous.image===items[retained].image){
-  cardIdx=retained+1;
-  const total=Math.min(cardItems.length,20),p=retained%total;
-  $('#cardDots').textContent=Array.from({length:total},(_,k)=>k===p?'●':'○').join('');
-  if(!cardTimer&&cardItems.length>1) cardTimer=setInterval(showCard,10000);
-  return;
-}
-if (cardTimer) clearInterval(cardTimer);
-cardTimer=null;cardIdx = 0;
-showCard();
-if (cardItems.length > 1) cardTimer = setInterval(showCard, 10000);
-}
-
-/* ---------- ニュース（Google News RSSをallorigins経由で取得） ---------- */
-const NEWS_FEEDS = [
-{ key:'top', label:'トップ', url:'https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja'},
-{ key:'kyoto', label:'京都', url:gnSearch('京都 when:1d')},
-{ key:'ai', label:'AI', url:gnSearch('AI when:1d')},
-{ key:'game', label:'ゲーム', url:gnSearch('ゲーム when:1d')},
-{ key:'gadget',label:'ガジェット',url:gnSearch('ガジェット when:1d')},
-{ key:'keiba', label:'競馬', url:gnSearch('競馬 when:1d')},
-{ key:'sale', label:'セール', url:gnSearch('Amazon セール when:7d')},
-];
-function gnSearch(q){ return `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=ja&gl=JP&ceid=JP:ja`;}
-// ティッカー10本あたりの配分：トップ3・京都2・他は各1
-const NEWS_PATTERN = ['top','top','top','kyoto','kyoto','ai','game','gadget','keiba','sale'];
-const NEWS_EXCLUDE = { gadget:['攻略']}; // 「ガジェット」違い（ゲーム内用語など）を落とす
-
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function fetchWithTimeout(url, ms){
-const ctl = new AbortController();
-const timer = setTimeout(()=> ctl.abort(), ms);
-try { return await fetch(url, { signal: ctl.signal, cache: 'no-store' }); }
-finally { clearTimeout(timer); }
-}
-async function fetchViaProxies(url,ms=6500){
-const pubProxies = ['https://api.allorigins.win/raw?url=', 'https://api.codetabs.com/v1/proxy?quest='];
-const prefixes = CONFIG.newsProxyPrefix ? [CONFIG.newsProxyPrefix,...pubProxies] : pubProxies;
-const text=await raceProxies(prefixes,encodeURIComponent(url),ms);
-if(text)return text;
-throw new Error('all proxies failed');
-}
-function raceProxies(prefixes, enc, ms){
-return new Promise(resolve => {
-let pending = prefixes.length, done = false;
-const ctls = [];
-const finish = v => {
-if (done) return; done = true;
-ctls.forEach(c => { try { c.abort(); } catch(e){} });
-resolve(v);
-};
-prefixes.forEach(p => {
-let settled = false;
-const settle = () => { if (settled) return false; settled = true; return --pending === 0; };
-const ctl = new AbortController(); ctls.push(ctl);
-const timer = setTimeout(() => { try { ctl.abort(); } catch(e){} if (settle()) finish(null); }, ms);
-fetch(p + enc, { signal: ctl.signal, cache: 'no-store' })
-.then(res => res.ok ? res.text() : Promise.reject(new Error('bad status')))
-.then(text => { clearTimeout(timer); if (text && text.includes('<item>')) finish(text); else if (settle()) finish(null); })
-.catch(() => { clearTimeout(timer); if (settle()) finish(null); });
-});
-});
-}
-async function fetchFeed(feed,ms=6500){
-let text;
-if (feed.key === 'top') {
-  try {
-    const response = await fetchWithTimeout(CONFIG.newsImagePrefix+'top',Math.max(ms,10000));
-    if (response.ok) {
-      const rss = await response.text();
-      if (rss.includes('<item>') && rss.includes('<enclosure')) text = rss;
-    }
-  } catch {}
-}
-if (!text) text = await fetchViaProxies(feed.url,ms);
-const xml = new DOMParser().parseFromString(text, 'text/xml');
-const items = [];
-xml.querySelectorAll('item').forEach(it => {
-const title = it.querySelector('title')?.textContent?.trim();
-const link = it.querySelector('link')?.textContent?.trim();
-const rawDate=Date.parse(it.querySelector('pubDate')?.textContent||'');
-const date=new Date(Number.isFinite(rawDate)?rawDate:Date.now());
-const image = it.getElementsByTagNameNS('*','thumbnail')[0]?.getAttribute('url') ||
-  it.getElementsByTagNameNS('http://search.yahoo.com/mrss/','content')[0]?.getAttribute('url') ||
-  it.querySelector('enclosure[type^="image/"]')?.getAttribute('url') || '';
-if (title && safeHttpLink(link)) items.push({ title, link, image, date, cat: feed.key, label: feed.label});
-});
-const ex = NEWS_EXCLUDE[feed.key] || [];
-return items.filter(i =>!ex.some(w => i.title.includes(w)))
-.sort((a,b)=> b.date - a.date).slice(0, 12);
-}
-const NEWS_CACHE_KEY='hh-news-cache-v4';
-const newsBuckets={};let newsLoading=false;
-function safeHttpLink(value){
-  try { const u = new URL(String(value)); return (u.protocol==='https:'||u.protocol==='http:') ? u.href : ''; } catch(e){return '';}
-}
-function tickerAnchor(i){
-  const a=document.createElement('a'); const link=safeHttpLink(i.link);
-  if(link) a.href=link; a.target='_blank'; a.rel='noopener noreferrer';
-  const b=document.createElement('b'); b.textContent='【'+String(i.label)+'】';
-  a.appendChild(b); a.appendChild(document.createTextNode(String(i.title)));
-  return a;
-}
-function renderTicker(items){
-  const track=$('#tickerTrack'); track.textContent='';
-  for(let n=0;n<2;n++)items.forEach(i=>track.appendChild(tickerAnchor(i)));
-  track.style.animationDuration=String(Math.max(40,items.length*6))+'s';
-  track.dataset.loaded='1';
-}
-function normalizeNewsItem(i){
- if(!i||typeof i.title!=='string'||!safeHttpLink(i.link))return null;
- const t=Date.parse(i.date||'');
- return {...i,date:new Date(Number.isFinite(t)?t:Date.now())};
-}
-function pickNews(){
- const seen=new Set(), queues={};
- NEWS_FEEDS.forEach(f=>{
-   queues[f.key]=(newsBuckets[f.key]?.items||[]).filter(i=>{
-     const key=i.title.replace(/[\s　・「」『』]/g,'').slice(0,30);
-     if(seen.has(key))return false;seen.add(key);return true;
-   }).slice();
- });
- const picked=[];
- const take=k=>{if(!queues[k]?.length||picked.length>=40)return false;picked.push(queues[k].shift());return true;};
- while(picked.length<40&&Object.values(queues).some(q=>q.length)){
-   for(const k of NEWS_PATTERN){
-     if(picked.length>=40)break;
-     if(!take(k))take('top')||take('kyoto')||NEWS_FEEDS.some(f=>take(f.key));
-   }
+function val(n,suffix='°',digits=0){return Number.isFinite(n)?n.toFixed(digits)+suffix:'—'}
+function renderData(){
+ const room=readings.room,w=readings.weather
+ const roomEl=el('#roomReading')
+ if(roomEl)roomEl.textContent=room?'室温 '+val(room.temperature,'°C',1)+'　湿度 '+val(room.humidity,'%'):'室内 '+messages.room
+ const card=el('.weather'),rows=week.querySelector('tbody')
+ if(!w){
+  el('#mini').textContent='京都　'+messages.weather
+  rows.innerHTML='<tr><td colspan="5">'+messages.weather+'</td></tr>'
+  if(card){card.classList.add('pending');el('#conditions').textContent=messages.weather;el('.stats').replaceChildren();el('.hours').replaceChildren()}
+  return
  }
- return picked;
+ const {current:c,daily:d,hourly:h}=w
+ const [label,icon]=condition(c.weather_code,c.is_day)
+ el('#mini').innerHTML=icon+' 京都 '+val(c.temperature_2m)
+ rows.innerHTML=d.time.slice(1,8).map((date,j)=>{
+  const i=j+1,day=new Date(date+'T00:00:00Z'),[desc,svg]=condition(d.weather_code[i])
+  return `<tr><td>${day.getUTCMonth()+1}/${day.getUTCDate()}（${'日月火水木金土'[day.getUTCDay()]}）${j?'':'<b>明日</b>'}</td><td>${svg}${desc}</td><td>${val(d.temperature_2m_max[i])}</td><td>${val(d.temperature_2m_min[i])}</td><td>${val(d.precipitation_probability_max[i],'%')}</td></tr>`
+ }).join('')
+ if(!card)return
+ card.classList.remove('pending')
+ card.style.backgroundImage=c.is_day&&c.weather_code<=1?'':'linear-gradient(90deg,#0a213ac9,#0d274791),url('+pics[c.is_day?0:5]+')'
+ el('#conditions').innerHTML=`<span class=temp>${val(c.temperature_2m,'')}<sup>°C</sup></span><span style="font-size:2vw">${label}</span><dl class=outside><dt>体感温度</dt><dd>${val(c.apparent_temperature,'°C')}</dd><dt>湿度</dt><dd>${val(c.relative_humidity_2m,'%')}</dd><dt>風速</dt><dd>${val(c.wind_speed_10m,' m/s',1)}</dd></dl>`
+ el('.stats').innerHTML=`<span>最高 <em style="color:#ffcb9f">${val(d.temperature_2m_max[0])}</em></span><span>最低 <em style="color:#a2ddff">${val(d.temperature_2m_min[0])}</em></span><span>降水確率 <em>${val(d.precipitation_probability_max[0],'%')}</em></span>`
+ const first=h.time.findIndex(x=>x>=c.time)
+ el('.hours').innerHTML=Array.from({length:5},(_,k)=>{
+  const i=first+k*3
+  return `<div><small>${Number(h.time[i].slice(11,13))}時</small>${condition(h.weather_code[i],h.is_day[i])[1]}${val(h.temperature_2m[i])}</div>`
+ }).join('')
 }
-function paintNews(){
- const picked=pickNews();
- if(!picked.length)return false;
- renderTicker(picked);
- const illustrated=picked.filter(i=>safeHttpLink(i.image).startsWith('https://'));
- setCardItems(illustrated.length ? illustrated : picked,true);
- try{localStorage.setItem(NEWS_CACHE_KEY,JSON.stringify(newsBuckets));}catch(e){}
- return true;
-}
-function restoreNewsCache(){
- try {
-   const cutoff=Date.now()-48*60*60*1000;
-   const saved=JSON.parse(localStorage.getItem(NEWS_CACHE_KEY)||'{}');
-   for(const f of NEWS_FEEDS){
-     const b=saved[f.key];
-     if(b&&b.at>cutoff&&Array.isArray(b.items)){
-       const items=b.items.map(normalizeNewsItem).filter(Boolean);
-       if(items.length)newsBuckets[f.key]={at:b.at,items};
-     }
-   }
-   if(!Object.keys(newsBuckets).length){
-     const legacy=JSON.parse(localStorage.getItem('hh-news-cache-v1')||'null');
-     if(legacy&&legacy.at>cutoff&&Array.isArray(legacy.items)){
-       for(const f of NEWS_FEEDS){
-         const items=legacy.items.filter(i=>i.cat===f.key).map(normalizeNewsItem).filter(Boolean);
-         if(items.length)newsBuckets[f.key]={at:legacy.at,items};
-       }
-     }
-   }
-   paintNews();
- }catch(e){}
-}
-async function loadNews(){
- if(newsLoading)return;
- newsLoading=true;
- let timer=null, dirty=false;
- function flush(){
-   if(timer!==null){clearTimeout(timer);timer=null;}
-   if(dirty){dirty=false;paintNews();}
- }
- function schedule(){
-   dirty=true;
-   // Cold launch: show the first successful feed immediately; batch later updates.
-   if(!cardItems.length)flush();
-   else if(timer===null)timer=setTimeout(flush,600);
- }
- async function batch(feeds,concurrency,timeout){
-   const failed=[];let cursor=0;
-   async function job(){
-     while(cursor<feeds.length){
-       const feed=feeds[cursor++];
-       try{
-         const items=await fetchFeed(feed,timeout);
-         if(!items.length){failed.push(feed);continue;}
-         newsBuckets[feed.key]={at:Date.now(),items};
-         schedule();
-       }catch(e){failed.push(feed);}
-     }
-   }
-   await Promise.all(Array.from({length:Math.min(concurrency,feeds.length)},()=>job()));
-   return failed;
- }
+async function loadReading(key,url){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000)
  try{
-   // Priority order: top/firm local categories first. Don't wait for all to show news.
-   const failed=await batch(NEWS_FEEDS,4,6500);
-   flush();
-   if(failed.length){await sleep(750);await batch(failed,2,8500);flush();}
-   if(!cardItems.length){
-     $('#tickerTrack').textContent='ニュースを取得できませんでした';
-     $('#cardTitle').textContent='ニュースを取得できませんでした';
-   }
- }finally{flush();newsLoading=false;}
+  const response=await fetch(url,{signal:ctl.signal,credentials:'omit',cache:'no-store'})
+  if(!response.ok)throw Error()
+  const data=await response.json()
+  if(key==='weather'){
+   if(!Number.isFinite(data.current?.temperature_2m)||data.daily.time.length<8||!data.hourly.time.length||data.current_units.wind_speed_10m!=='m/s')throw Error()
+  }else if(!Number.isFinite(data.temperature))throw Error()
+  readings[key]=data
+  renderData()
+ }catch{
+  readings[key]=null
+  messages[key]='取得できません'
+  renderData()
+ }finally{clearTimeout(timer)}
 }
-restoreNewsCache();loadNews();setInterval(loadNews,30*60*1000);
+function startData(){
+ const weather=()=>loadReading('weather',forecastURL)
+ const room=()=>loadReading('room','https://horizon-home-proxy.hissy5599.workers.dev/')
+ weather();room()
+ setInterval(weather,900000);setInterval(room,300000)
+}
 
-// note下書きの合図チェック（Worker の /note-draft を15分ごと）
-const NOTE_DRAFT_URL = (CONFIG.roomProxyUrl || '').replace(/\/+$/, '') + '/note-draft';
-async function checkNoteDraft(first) {
-  if (!CONFIG.roomProxyUrl) return;
-  try {
-    const r = await fetch(NOTE_DRAFT_URL);
-    const d = await r.json();
-    if (!d || !d.id) return;
-    const seen = localStorage.getItem('noteDraftSeenId');
-    if (first) { localStorage.setItem('noteDraftSeenId', d.id); return; }
-    if (seen === d.id) return;
-    document.getElementById('noteDraftTitle').textContent = d.title;
-    const b = document.getElementById('noteDraftBanner');
-    b.hidden = false;
-    b.onclick = () => {
-      localStorage.setItem('noteDraftSeenId', d.id);
-      b.hidden = true;
-      if (safeHttpLink(d.url)) window.open(safeHttpLink(d.url), '_blank', 'noopener,noreferrer');
-      else window.open('https://note.com/', '_blank');
-    };
-  } catch (e) { /* 失敗時は黙って次回へ */ }
+</script><script>const devices=[0,false,false],modes=['点灯','常夜灯','消灯'];
+const pics=["https://hissy5959.github.io/horizon-home/preview/assets/1.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/2.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/3.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/4.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/5.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/6.jpg"], pages=['ホーム','ニュース','ライブカメラ','リラックス'],stories=[]
+pics.push(...["https://hissy5959.github.io/horizon-home/preview/assets/7.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/8.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/9.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/10.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/11.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/12.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/13.jpg"])
+let category='トップ'
+const categories=['トップ','京都','AI','ゲーム','ガジェット','競馬','セール']
+const reader=document.querySelector('#reader')
+function readStory(j){
+ const [tag,title,id,body]=stories[j]
+ reader.querySelector('img').src=pics[id]
+ reader.querySelector('b').textContent=tag+stories[j][6]
+ reader.querySelector('h2').textContent=title
+ reader.querySelector('p').textContent=body
+ if(stories[j][4]){
+  const a=document.createElement('a')
+  a.href=stories[j][4];a.rel='noopener noreferrer';a.target='_blank';a.style.color='#aefff1';a.textContent='　元記事を読む ↗'
+  reader.querySelector('p').append(a)
+ }
+ reader.showModal();reader.scrollTop=0
 }
-checkNoteDraft(true);
-setInterval(() => checkNoteDraft(false), 15 * 60 * 1000);
-// ティッカーは触れている間だけ止める（タップで記事へ行きやすく）
-const tickerEl = $('#ticker');
-tickerEl.addEventListener('touchstart', ()=> tickerEl.classList.add('paused'), {passive:true});
-tickerEl.addEventListener('touchend', ()=> setTimeout(()=> tickerEl.classList.remove('paused'), 2500));
-tickerEl.addEventListener('mouseenter', ()=> tickerEl.classList.add('paused'));
-tickerEl.addEventListener('mouseleave', ()=> tickerEl.classList.remove('paused'));
-
-/* レース判定：今日の発走リストから次の発走を出す（下の帯表示用） */
-function raceStatus(now = new Date()){
-  const list = (CONFIG.jra.raceDays || {})[todayKey(now)] || [];
-  const items = list.map(([t, name]) => {
-    const [h, m] = t.split(':').map(Number);
-    const at = new Date(now); at.setHours(h, m, 0, 0);
-    return { at, name, t };
-  }).sort((a,b)=> a.at - b.at);
-  const before = CONFIG.jra.beforeMin*60000, after = CONFIG.jra.afterMin*60000;
-  const live = items.find(i => now >= new Date(i.at - before) && now <= new Date(i.at.getTime() + after));
-  const next = items.find(i => i.at > now);
-  return { live, next, hasToday: items.length > 0 };
+const order=[]
+let homeId=1,shown=order.slice(0,5),nextIndex=5,side=1,elapsed=0,homeSeconds=0
+function homeCard(){
+ if(!stories[homeId])return `<button class="tile headline" onclick="updateNews()">ニュース　${pendingFeeds.has('トップ')?'取得中':'再試行'}</button>`
+ return `<button class="tile headline" onclick="selectCategory('トップ');readStory(${homeId})"><span class="storyPic" ${pic(stories[homeId][2])}></span><span class="storyCopy"><b>${stories[homeId][0]+stories[homeId][6]}</b><span class="storyTitle">${escapeNews(stories[homeId][1])}</span><small>${age(homeId)} <span aria-hidden="true">↗</span></small></span></button>`}
+function fade(node){
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  node.animate([{opacity:.2},{opacity:1}],{duration:850,easing:'ease-out'})
 }
-function updateRaceStrip(){
-const el = $('#raceStrip');
-const now = new Date();
-const { next, hasToday } = raceStatus(now);
-const graded = (CONFIG.gradedRaces||[]).filter(g => g.date >= todayKey(now)).sort((a,b)=> a.date < b.date ? -1 : 1)[0];
-let parts = [];
-if (hasToday && next) parts.push(`次の発走：${next.name} ${next.t}（あと${Math.max(1, Math.round((next.at - now)/60000))}分）`);
-else if (hasToday) parts.push('本日のレースは終了しました');
-if (graded){
-const isToday = graded.date === todayKey(now);
-const d = new Date(graded.date + 'T00:00:00');
-parts.push(`${isToday ? '今日' : `${d.getMonth()+1}/${d.getDate()}`}の重賞：${graded.venue} ${graded.name}（${graded.grade}）${graded.time ? ' ' + graded.time + '発走' : ''}`);
+function selectCategory(k){
+ category=k;elapsed=0
+ go(1);fade(el('.spread'))
 }
-el.textContent = parts.length ? parts.join(' ・ ') : '次の重賞は未登録です（CONFIG.gradedRaces に追加できます）';
-}
-setInterval(updateRaceStrip, 20000);
-updateRaceStrip();
-
-/* ---------- 室内の温湿度（中継URLから取得） ---------- */
-function comfortText(t, h){
-  if (h <= 35) return '乾燥気味です。加湿をどうぞ';
-  if (h >= 70) return '湿気が多めです。除湿や換気を';
-  const di = 0.81*t + 0.01*h*(0.99*t - 14.3) + 46.3; // 不快指数
-  if (di >= 80) return '蒸し暑いです。エアコン推奨';
-  if (di >= 75) return 'やや暑く感じます';
-  if (di < 60) return '少し肌寒いです';
-  if (h >= 40 && h <= 65 && di >= 60 && di < 75) return '快適です';
-  return 'ふつうの状態です';
-}
-async function loadRoom(){
-  if (!CONFIG.roomProxyUrl) return;
-  try {
-    const res = await fetch(CONFIG.roomProxyUrl,{cache:'no-store',credentials:'omit'});
-    if(!res.ok)throw Error('room data unavailable');
-    const d = await res.json();
-    if (typeof d.temperature !== 'number') return;
-    $('#roomTemp').innerHTML = `${d.temperature.toFixed(1)}° <span class="hum">湿度 ${Math.round(d.humidity)}%</span>`;
-    const c = $('#comfort');
-    c.textContent = `${comfortText(d.temperature, d.humidity)} ・ たった今更新${typeof d.battery === 'number' ? ` ・ 電池 ${d.battery}%` : ''}`;
-    c.classList.remove('unset');
-  } catch(e) { /* 取れなければ前回の表示のまま */ }
-}
-loadRoom(); setInterval(loadRoom, 5*60*1000);
-
-/* ---------- 左下ライブカメラ（自動ローテーション） ---------- */
-(function(){
-  const cfg = CONFIG.liveCameras || {};
-  const list = cfg.list || [];
-  if (!list.length) return;
-  const title = $('#livecamTitle'), count = $('#livecamCount');
-  const player = $('#livecamPlayer');
-  let idx = 0;
-  function show(i){
-    idx = ((i % list.length) + list.length) % list.length;
-    const c = list[idx];
-    player.referrerPolicy = 'strict-origin-when-cross-origin';
-    player.src = `https://www.youtube.com/embed/${c.id}?autoplay=1&mute=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
-    title.textContent = c.name;
-    count.textContent = `${idx + 1} / ${list.length}`;
+function refreshCards(){
+ const template=document.createElement('template')
+ template.innerHTML=magazine()
+ const current=document.querySelectorAll('.spread button')
+ template.content.querySelectorAll('.spread button').forEach((btn,i)=>{
+  if(current[i]&&current[i].dataset.story!==btn.dataset.story){
+   current[i].replaceWith(btn);fade(btn)
   }
-  show(0);
-  setInterval(() => show(idx + 1), Math.max(1, cfg.rotateMin || 10) * 60 * 1000);
-})();
+ })
+}
+function advanceNews(){
+ if(document.hidden||document.querySelector('dialog[open]'))return
+ if(order.length&&++homeSeconds===15){
+  homeSeconds=0;homeId=order[(order.indexOf(homeId)+1)%order.length]
+  if(p===0){el('.headline').outerHTML=homeCard();fade(el('.headline'))}
+ }
+ if(p!==1)return
+ elapsed++
+ if(elapsed===120&&t){go(2);elapsed=0;return}
+ if(elapsed===120){selectCategory(categories[(categories.indexOf(category)+1)%categories.length]);return}
+ if(category!=='トップ'){
+  if(elapsed%20===0&&!pendingFeeds.has(category))refreshCards()
+  return
+ }
+ function replaceAt(slot){
+  if(order.length<=5)return
+  let id
+  do{id=order[nextIndex];nextIndex=(nextIndex+1)%order.length}while(shown.includes(id))
+  shown[slot]=id
+ }
+ if(elapsed%20===0)replaceAt(0)
+ if(elapsed%30===0){replaceAt(side);side=side%4+1}
+ if(elapsed%20===0||elapsed%30===0)refreshCards()
+}
+setInterval(advanceNews,1000)
+function magazine(){
+ const top=category==='トップ'
+ let group=top?shown:stories.map((s,i)=>s[0]===category?i:-1).filter(i=>i>=0)
+ if(!top&&group.length){
+  const offset=Math.floor(elapsed/20)*2%group.length
+  group=group.slice(offset).concat(group.slice(0,offset))
+ }
+ return `<section class="press"><div class="cats"><strong>NEWS</strong>${categories.map(k=>`<button aria-pressed="${k===category}" onclick="selectCategory('${k}')">${k}</button>`).join('')}<small class=right>${group.length?group.length+"件":""}</small></div>
+ <div class="spread ${top?'':'pair'}">${group.length?'':pendingFeeds.has(category)?'<span>記事を取得中…</span>':'<button class="tile" onclick="updateNews()">記事を取得できません　再試行</button>'}${group.slice(0,top?5:2).map((j,i)=>{
+ const [tag,title,id]=stories[j]
+ return `<button class="tile photo" data-story="${j}" ${pic(id)} onclick="readStory(${j})"><b>${tag+stories[j][6]}　·　${age(j)}</b><span>${escapeNews(title)}</span></button>`
+ }).join('')}</div></section>`
+}
+reader.onclick=e=>{const b=reader.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)reader.close()}
 
-/* ---------- 時計タップで最新版に更新 ---------- */
-(function(){
-  const el = $('#reloadArea');
-  if (!el) return;
-  el.style.cursor = 'pointer';
-  el.addEventListener('click', () => {
-    toast('最新版に更新します…');
-    // URLに時刻を付けて読み直すことで、古いキャッシュではなく最新版を確実に取りに行く
-    // （localStorageのニュースキャッシュ等は消えない）
-    setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 350);
-  });
-})();
+let p=0,n=0,c=0,r=0,t,x,y
+const el=s=>document.querySelector(s),pic=i=>'style="--pic:url('+pics[i]+')"',time=()=>new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'})
+el('#track').textContent='ニュースを取得中'
+function tick(){el('#day').textContent=new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'});document.querySelectorAll('time').forEach(a=>a.textContent=time())}
+function go(a){if(document.querySelector("dialog[open]"))return;stopFilm();p=(a+4)%4;el('main').dataset.page=p;el('#wall').hidden=p>1;el('nav').innerHTML=pages.map((l,i)=>'<button class="'+(i===p?'on':'')+'" onclick="go('+i+')">'+l+'</button>').join('');el('#num').textContent='0'+(p+1)+'　/　04'
+const s=stories[n],date=new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'})
+el('#view').innerHTML=[
+`<section><article class=weather><div class=row><b>京都市の天気</b><button id=weekBtn aria-haspopup="dialog" onclick="showWeek()">週間予報　›</button></div>
+<div id="conditions"></div><div class=stats></div><div class=hours></div></article>
+${p===0?cameraCard(false):""}
+<article><div class=row><b>ROOM　/　${connected?'送信モード':'操作見本'}</b><span id="roomReading" class=right></span></div><div class=devices><button id="lamp" data-mode="${devices[0]}" onclick="light()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9z M10 20h4 M11 23h2"/></svg><span aria-live="polite">照明・${modes[devices[0]]}</span></button><button aria-pressed="${devices[1]}" id="air" onclick="air()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M3 17L21 7M3 10l4-1-1-4M18 19l-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg>エアコン</button><button aria-haspopup="dialog" onclick="remote.showModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>テレビ</button><button aria-pressed="${devices[2]}" onclick="command(null,'おやすみ',()=>{devices[2]=!devices[2];this.setAttribute('aria-pressed',devices[2])})" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a9 9 0 0 1-11-12 9.5 9.5 0 1 0 11 12z M17 2v6M14 5h6"/></svg>おやすみ</button></div></article>
+${homeCard()}</section>`,
+p===1?magazine():"",
+p===2?cameraCard(true):"",
+p===3?relaxView():''][p];if(p===0)prepareControls();tick();renderData();if(p===3)startFilm(currentFilm())}
+function cycle(){if(t){clearInterval(t);t=null}else t=setInterval(()=>{if(p===1&&elapsed<120)return;if(p!==3||(fixed===null&&!pure&&!picker.open))go(p+1)},10000);el('#auto').textContent=t?'Ⅱ　巡回停止':'▷　自動巡回'}
+onkeydown=e=>{if(e.key==='ArrowRight')go(p+1);if(e.key==='ArrowLeft')go(p-1)}
+onpointerdown=e=>{x=e.clientX;y=e.clientY};onpointerup=e=>{if(Math.abs(x-e.clientX)>Math.max(40,Math.abs(y-e.clientY)))go(p+(x>e.clientX?1:-1))}
+const landscapes=[1,0,3].map((id,i)=>{
+ const img=new Image();img.src=pics[id];img.alt='';if(!i)img.className='current';el('#landscape').append(img);return img
+})
+let backgroundIndex=0,photoTimer
+function nextPhoto(){
+ backgroundIndex=(backgroundIndex+1)%landscapes.length
+ landscapes.forEach((img,i)=>img.classList.toggle('current',i===backgroundIndex))
+ schedulePhoto()
+}
+function schedulePhoto(){
+ clearTimeout(photoTimer)
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)photoTimer=setTimeout(()=>{if(p<2&&!remote.open)nextPhoto();else schedulePhoto()},30000)
+}
+const movieData=["https://hissy5959.github.io/horizon-home/preview/assets/clip0.mp4", "https://hissy5959.github.io/horizon-home/preview/assets/clip1.mp4", "https://hissy5959.github.io/horizon-home/preview/assets/clip2.mp4", "https://hissy5959.github.io/horizon-home/preview/assets/clip3.mp4", "https://hissy5959.github.io/horizon-home/preview/assets/clip4.mp4", "https://hissy5959.github.io/horizon-home/preview/assets/clip5.mp4", "https://hissy5959.github.io/horizon-home/preview/assets/clip6.mp4", "https://hissy5959.github.io/horizon-home/preview/assets/clip7.mp4", "https://hissy5959.github.io/horizon-home/preview/assets/clip8.mp4", "https://hissy5959.github.io/horizon-home/preview/assets/clip9.mp4"], posters=["https://hissy5959.github.io/horizon-home/preview/assets/14.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/15.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/16.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/17.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/18.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/19.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/20.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/21.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/22.jpg", "https://hissy5959.github.io/horizon-home/preview/assets/23.jpg"], sources=["https://mixkit.co/free-stock-video/forest-stream-in-the-sunlight-529/", "https://mixkit.co/free-stock-video/flying-over-tree-covered-mountains-41545/", "https://mixkit.co/free-stock-video/turquoise-ocean-background-with-foaming-waves-2091/", "https://mixkit.co/free-stock-video/calm-sea-with-paddleboarder-2079/", "https://mixkit.co/free-stock-video/bright-orange-sunset-on-beach-2168/", "https://mixkit.co/free-stock-video/lake-surrounded-by-dry-grass-in-the-savanna-5030/", "https://mixkit.co/free-stock-video/tropical-freshwater-fish-and-moss-in-a-tank-4021/", "https://mixkit.co/free-stock-video/aurora-borealis-timelapse-4033/", "https://mixkit.co/free-stock-video/wood-burning-in-a-fireplace-1242/", "https://mixkit.co/free-stock-video/night-sky-with-stars-at-a-calm-lake-time-lapse-1704/"]
+const scenes=['木漏れ日の小川','緑の山並み','青い波しぶき','静かな海','夕暮れの海岸','夕映えの湿原','熱帯魚の水槽','光のカーテン','暖炉の炎','湖畔の星空']
+const picker=el('#picker')
+let fixed=null,pure=false,playingId=-1,filmTimer,releaseTimer
+function timedFilm(h,m){
+ const phase=h<5||h>=22?4:h<9?0:h<16?1:h<19?2:3
+ return phase*2+(m>=30?1:0)
+}
+function currentFilm(){
+ const now=new Date(Date.now()+9*3600000)
+ return fixed??timedFilm(now.getUTCHours(),now.getUTCMinutes())
+}
+function relaxView(){return `<div id=cinema><button id=film aria-label="映像だけの表示を切り替える" onclick="togglePure()"></button><div id=veil></div>
+<div class=clock><h1><time></time></h1>${el('#day').textContent}</div>
+<div class="caption row"><div><b id=mode></b><h2 id=filmTitle></h2><small id=hint>映像をタップして時計を隠す</small></div>
+<button class=right id=pin onclick="chooseFilm(fixed===null?playingId:null)"></button><button onclick="openPicker()">風景を選ぶ　⊞</button><button id=playToggle onclick="pauseMovie()">Ⅱ　停止</button></div></div>`}
+function togglePure(){
+ pure=!pure;el('main').classList.toggle('pure',pure)
+}
+function stopFilm(){
+ clearInterval(filmTimer);clearTimeout(releaseTimer)
+ if(pure)togglePure()
+ document.querySelectorAll('.reel').forEach(v=>{v.pause();v.removeAttribute('src');v.load();v.remove()})
+ playingId=-1
+}
+function openPicker(){
+ el('#pickerGrid').innerHTML=scenes.map((label,i)=>`<button aria-pressed="${i===playingId}" onclick="chooseFilm(${i})"><img src="${posters[i]}" alt=""><span>${label}</span></button>`).join('')
+ picker.showModal()
+}
+function chooseFilm(id){
+ picker.close();fixed=id;startFilm(currentFilm())
+}
+function pauseMovie(){
+ const v=el('#film').lastElementChild
+ if(v.paused)v.play().catch(()=>{el('#hint').textContent='再生できません。別の風景を選んでください'})
+ else v.pause()
+}
+function startFilm(id){
+ el('#pin').textContent=fixed===null?'☆　固定':'★　固定解除'
+ el('#mode').textContent=fixed===null?'RELAX　 /　時間帯に合わせて自動再生':'RELAX　 /　固定中'
+ if(id===playingId)return
+ playingId=id;clearInterval(filmTimer);clearTimeout(releaseTimer)
+ const box=el('#film'),v=document.createElement('video')
+ box.querySelectorAll('video:not(:last-child)').forEach(old=>old.remove())
+ el('#filmTitle').textContent=scenes[id]
+ v.className='reel';v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.autoplay=true;v.poster=posters[id]
+ v.onplaying=()=>{
+  if(box.lastElementChild!==v)return
+  el('#playToggle').textContent='Ⅱ　停止'
+  el('#hint').textContent='映像をタップして時計を隠す'
+  v.classList.add('ready')
+  releaseTimer=setTimeout(()=>{if(box.lastElementChild===v)while(v.previousElementSibling)v.previousElementSibling.remove()},1600)
+ }
+ v.onpause=()=>{if(box.lastElementChild===v&&v.isConnected)el('#playToggle').textContent='▷　再生'}
+ box.append(v);v.src=movieData[id]
+ v.play().catch(()=>{if(v.isConnected&&box.lastElementChild===v){v.classList.add('ready');el('#playToggle').textContent='▷　再生';el('#hint').textContent='再生ボタンを押してください'}})
+ filmTimer=setInterval(()=>{if(!picker.open&&!v.paused&&currentFilm()!==playingId)startFilm(currentFilm())},5000)
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pure)togglePure()})
+</script><script>
+const cameras=[
+      { name: '嵐山・渡月橋（京都）',           id: '2WB7nCKjijg' },
+      { name: '竹林の小径（京都）',             id: 'JLlY6Cg17cc' },
+      { name: '京都駅前（京都）',               id: 'ABJKHT5ZrF4' },
+      { name: '伏見稲荷（京都）',               id: 'evMpyQnPwxQ' },
+      { name: '浅草・宝蔵門（東京）',           id: 'NsFHt76uwh8' },
+      { name: '東京駅・丸の内（東京）',         id: 'ZN4gh5IOowM' },
+      { name: 'お台場・レインボーブリッジ（東京）', id: 'V1rDmWK4Dd8' },
+]
+function cameraCard(full){
+ const cam=cameras[c]
+ const url='https://www.youtube.com/embed/'+cam.id+'?enablejsapi=1&autoplay=1&mute=1&playsinline=1&rel=0&origin='+encodeURIComponent(location.origin)
+ const player=location.protocol==='file:'?'ライブ映像はWeb版で再生できます':
+  `<iframe onload="watchCamera(this)" title="${cam.name}" src="${url}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+ return `<div class="camera ${full?'scene':'tile'}">${player}
+ <button onclick="${full?'nextCamera()':'go(2)'}">${cam.name}　${c+1}/${cameras.length}　${full?'次へ →':'↗'}</button></div>`
+}
+function nextCamera(){
+ c=(c+1)%cameras.length
+ if(el('.camera'))el('.camera').outerHTML=cameraCard(p===2)
+}
+setInterval(nextCamera,600000)
 
-/* ---------- 家電ボタン：認証付きSwitchBot API（画面遷移なし） ---------- */
-(function(){
-  const labels={lightOn:'照明 ON',lightOff:'照明 OFF',tvOn:'テレビ 電源',tvOff:'テレビ OFF',airconOn:'エアコン ON',airconOff:'エアコン OFF'};
-  const buttons=Array.from(document.querySelectorAll('[data-scene]'));
-  const mode=document.getElementById('homeMode'), auth=document.getElementById('homeAuth');
-  const feedback=document.getElementById('homeFeedback');
-  let pending=false;
-  function message(text){feedback.textContent=text;toast(text);}
-  const endpoint=CONFIG.controlEndpoint;
-  auth.hidden=false;auth.textContent='ログアウト';mode.textContent='登録済み';
-  feedback.textContent='操作キーの再入力は不要です';
-  auth.addEventListener('click',async()=>{
-    if(!confirm('この端末の登録を解除しますか？'))return;
-    try{await fetch('/device/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',credentials:'same-origin'});}catch(e){}
-    location.replace('/setup');
-  });
-  function setBusy(b){pending=b;buttons.forEach(btn=>{btn.disabled=b;});}
-  buttons.forEach(btn=>btn.addEventListener('click',async()=>{
-    const action=btn.dataset.scene;
-    if(!Object.prototype.hasOwnProperty.call(labels,action)||pending)return;
-    setBusy(true);message(labels[action]+'：送信中…');
-    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),24000);
-    try {
-      const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action}),cache:'no-store',signal:ctl.signal,credentials:'same-origin',redirect:'error'});
-      if(r.status===401){message('端末登録の期限が切れました');location.replace('/setup');return;}
-      const d=await r.json();
-      if(!r.ok||!d.ok||d.action!==action)throw new Error('command failed');
-      mode.textContent=d.mode==='dry-run'?'API TEST':'API';
-      message(labels[action]+'：'+(d.mode==='dry-run'?'テスト成功（未操作）':'命令送信済み（状態未確認）'));
-    } catch(e){message(labels[action]+'：結果を確認できません。家電の状態を確認してください');}
-    finally {clearTimeout(timer);setBusy(false);}
-  }));
-})();
-</script>
-</body>
-</html>
+// Only the authenticated dashboard build may send commands. Previews stay inert.
+const enableDevices=true
+const connected=enableDevices&&location.origin==='https://horizon-home-control-test.hissy5599.workers.dev'&&location.pathname==='/dashboard'
+const allowed=new Set(['lightOn','lightOff','airconOn','airconOff','tvOn'])
+let busy=false
+function feedback(text){
+ const target=remote.open?el('#status'):el('#notice')
+ target.textContent=text
+ clearTimeout(target.timer)
+ target.timer=setTimeout(()=>target.textContent='',4500)
+}
+async function command(action,label,apply=()=>{}){
+ if(busy)return
+ if(!connected){
+  apply()
+  feedback('操作見本　'+label+'（未送信）')
+  return
+ }
+ if(!allowed.has(action))return feedback(label+' は未接続です')
+ busy=true
+ feedback(label+' 送信中')
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),24000)
+ try{
+  const r=await fetch('/device/control',{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({action})})
+  if(r.status===401){location.replace('/setup');return}
+  const d=await r.json()
+  if(!r.ok||!d.ok||d.action!==action)throw Error()
+  if(d.mode==='dry-run')return feedback('テスト成功（未送信）')
+  apply()
+  feedback(label+' 送信済み（状態未確認）')
+ }catch{feedback('結果不明。実機を確認してください')}
+ finally{clearTimeout(timer);busy=false}
+}
+function light(){
+ const next=connected?(devices[0]===0?2:0):(devices[0]+1)%3
+ command(['lightOn',null,'lightOff'][next],'照明・'+modes[next],()=>{
+  devices[0]=next
+  if(el('#lamp')){
+   el('#lamp').dataset.mode=next
+   el('#lamp span').textContent='照明・'+modes[next]
+  }
+ })
+}
+function air(){
+ const next=!devices[1]
+ command(next?'airconOn':'airconOff',next?'エアコン ON':'エアコン OFF',()=>{
+  devices[1]=next
+  el('#air')?.setAttribute('aria-pressed',next)
+ })
+}
+if(connected){
+ const logout=document.createElement('button')
+ logout.textContent='ログアウト'
+ logout.onclick=async()=>{
+  if(busy||!confirm('この端末の登録を解除しますか？'))return
+  try{
+   const r=await fetch('/device/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'})
+   if(!r.ok)throw Error()
+   location.replace('/setup')
+  }catch{feedback('登録解除を確認できません')}
+ }
+ el('header').append(logout)
+}
+function watchCamera(frame){
+ const deadline=Date.now()+12000
+ function finish(failed){
+  clearInterval(timer)
+  window.removeEventListener('message',receive)
+  if(failed&&frame.isConnected){
+   const message=document.createElement('span')
+   message.textContent='映像を開けません　'+(p===2?'次のカメラをお試しください':'タップしてカメラを選択')
+   frame.replaceWith(message)
+  }
+ }
+ function receive(e){
+  if(e.source!==frame.contentWindow||e.origin!=='https://www.youtube.com')return
+  try{
+   const data=JSON.parse(e.data)
+   if(data.event==='onError')finish(true)
+   if(data.event==='onReady'||data.event==='initialDelivery')finish(false)
+  }catch{}
+ }
+ window.addEventListener('message',receive)
+ const timer=setInterval(()=>{
+  if(!frame.isConnected||Date.now()>deadline)return finish(true)
+  frame.contentWindow.postMessage(JSON.stringify({event:'listening',id:'camera'}),'https://www.youtube.com')
+ },500)
+}
+
+function prepareControls(){
+ if(!connected)return
+ const options=[['#lamp','照明','点灯','消灯','light'],['#air','エアコン','ON','OFF','aircon']]
+ for(const [selector,label,on,off,action] of options){
+  const old=el(selector)
+  const box=document.createElement('div')
+  box.className='switchBox'
+  box.innerHTML=`<span>${label}</span><div><button>${on}</button><button>${off}</button></div>`
+  box.querySelectorAll('button').forEach((btn,i)=>{
+   btn.setAttribute('aria-label',label+btn.textContent)
+   btn.onclick=()=>command(action+(i?'Off':'On'),label+' '+btn.textContent)
+  })
+  old.replaceWith(box)
+ }
+ const sleep=el('.devices > button:last-child')
+ sleep.disabled=true
+ sleep.lastChild.textContent='未接続'
+}
+if(connected){
+ const shade=document.createElement('div')
+ shade.style.cssText='position:fixed;inset:0;pointer-events:none;background:black;z-index:30'
+ document.body.append(shade)
+ function dim(){
+  const [h,m]=time().split(':').map(Number)
+  const min=h*60+m
+  shade.style.opacity=.42*Math.min(1,Math.max(0,(min-1320)/30,(360-min)/30))
+ }
+ dim();setInterval(dim,60000)
+ const draft=document.createElement('button')
+ draft.hidden=true
+ draft.style.cssText='position:fixed;top:12%;z-index:12;padding:1em;background:#125365;border-radius:1em'
+ document.body.append(draft)
+ async function checkDraft(first){
+  try{
+   const res=await fetch('https://horizon-home-proxy.hissy5599.workers.dev/note-draft')
+   if(!res.ok)return
+   const d=await res.json()
+   if(!d?.id)return
+   if(first){localStorage.setItem('noteDraftSeenId',d.id);return}
+   if(localStorage.getItem('noteDraftSeenId')===String(d.id))return
+   draft.textContent='noteの下書きができました　'+d.title
+   draft.hidden=false
+   draft.onclick=()=>{
+    localStorage.setItem('noteDraftSeenId',d.id)
+    draft.hidden=true
+    window.open(/^https:\/\/note\.com\//.test(d.url)?d.url:'https://note.com/','_blank','noopener,noreferrer')
+   }
+  }catch{}
+ }
+ checkDraft(true);setInterval(()=>checkDraft(false),900000)
+}
+
+</script><script>
+const feeds=new Map(), TOP_FEED='トップ'
+let loading=false, pendingFeeds=new Set(categories)
+function escapeNews(s){
+ const span=document.createElement('span')
+ span.textContent=s
+ return span.innerHTML
+}
+function age(j){
+ const mins=Math.max(0,Math.floor((Date.now()-stories[j][5])/60000))
+ return mins<60?mins+'分前':Math.floor(mins/60)+'時間前'
+}
+async function feed(k){
+ const query=k==='セール'?'Amazon セール when:7d':k+' when:1d'
+ const google=k===TOP_FEED?'https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja':
+ 'https://news.google.com/rss/search?q='+encodeURIComponent(query)+'&hl=ja&gl=JP&ceid=JP:ja'
+ const urls=['https://horizon-home-proxy.hissy5599.workers.dev/rss?url=','https://api.allorigins.win/raw?url=','https://api.codetabs.com/v1/proxy?quest='].map(prefix=>prefix+encodeURIComponent(google))
+ if(k===TOP_FEED)urls.unshift('https://horizon-news-image.hissy5599.workers.dev/top')
+ for(const url of urls){
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10000)
+  try{
+   const res=await fetch(url,{signal:ctl.signal,cache:'no-store'})
+   if(!res.ok)continue
+   const doc=new DOMParser().parseFromString(await res.text(),'application/xml')
+   const entries=[]
+   for(const item of doc.querySelectorAll('item')){
+    const field=name=>item.querySelector(name)?.textContent.trim()
+    const title=field('title'),link=field('link'),date=Date.parse(field('pubDate'))
+    if(!title||!link||!Number.isFinite(date)||entries.some(e=>e.link===link||e.title===title))continue
+    if(k==='ガジェット'&&title.includes('攻略'))continue
+    const origin=new URL(link).origin
+    if(!['https://news.yahoo.co.jp','https://news.google.com'].includes(origin))continue
+    const src=item.querySelector('enclosure')?.getAttribute('url')||item.getElementsByTagNameNS('*','thumbnail')[0]?.getAttribute('url')
+    const img=new Image()
+    if(src?.startsWith('https://')&&!/[\s"'()<>\\]/.test(src))img.src=src
+    entries.push({title,link,date,img,source:field('source')||(origin.includes('yahoo')?'Yahoo!ニュース':'Google ニュース')})
+    if(entries.length===10)break
+   }
+   if(!entries.length)continue
+   await Promise.race([Promise.allSettled(entries.map(e=>e.img.decode())),new Promise(done=>setTimeout(done,4000))])
+   feeds.set(k,entries.sort((a,b)=>b.date-a.date))
+   return
+  }catch{ /* Retain the last successful response. */ }
+  finally{clearTimeout(timer)}
+ }
+}
+function publish(){
+ stories.length=0;pics.length=13;order.length=0
+ for(const k of categories){
+  for(const e of feeds.get(k)||[]){
+   const ok=e.img.naturalWidth>0
+   const id=ok?pics.push(e.img.src)-1:[0,2,4,8,10,12,11][categories.indexOf(k)]
+   if(k===TOP_FEED)order.push(stories.length)
+   stories.push([k,e.title,id,e.source,e.link,e.date,ok?'':'・イメージ'])
+  }
+ }
+ if(!order.length)order.push(...stories.map((_,i)=>i))
+ homeId=order[0];shown=order.slice(0,5);nextIndex=5%Math.max(1,order.length)
+ side=1;homeSeconds=0
+ el('#ticker strong').textContent='NEWS'
+ el('#track').innerHTML=stories.length?stories.map(([k,title],j)=>`<button onclick="readStory(${j})"><b>【${k}】</b>${escapeNews(title)}</button>`).join('').repeat(2):'ニュースを取得できません'
+ if(p===0)el('.headline').outerHTML=homeCard()
+ if(p===1)el('.press').outerHTML=magazine()
+}
+async function updateNews(){
+ if(loading)return
+ loading=true;pendingFeeds=new Set(categories)
+ try{
+  for(let i=0;i<categories.length;i+=i===0?1:2){
+   await Promise.all(categories.slice(i,i+(i===0?1:2)).map(async k=>{await feed(k);pendingFeeds.delete(k)}))
+   if(reader.open)await new Promise(done=>reader.addEventListener('close',done,{once:true}))
+   publish()
+  }
+ }finally{loading=false}
+}
+setInterval(updateNews,600000)
+
+</script><script>if(connected)document.querySelectorAll(".controls button:not(:first-child)").forEach(b=>b.disabled=true);panel(0);tick();schedulePhoto();go(0);startData();updateNews();setInterval(tick,10000)
+</script></html>

@@ -109,3 +109,55 @@ function watchCamera(frame){
   frame.contentWindow.postMessage(JSON.stringify({event:'listening',id:'camera'}),'https://www.youtube.com')
  },500)
 }
+
+function prepareControls(){
+ if(!connected)return
+ const options=[['#lamp','照明','点灯','消灯','light'],['#air','エアコン','ON','OFF','aircon']]
+ for(const [selector,label,on,off,action] of options){
+  const old=el(selector)
+  const box=document.createElement('div')
+  box.className='switchBox'
+  box.innerHTML=`<span>${label}</span><div><button>${on}</button><button>${off}</button></div>`
+  box.querySelectorAll('button').forEach((btn,i)=>{
+   btn.setAttribute('aria-label',label+btn.textContent)
+   btn.onclick=()=>command(action+(i?'Off':'On'),label+' '+btn.textContent)
+  })
+  old.replaceWith(box)
+ }
+ const sleep=el('.devices > button:last-child')
+ sleep.disabled=true
+ sleep.lastChild.textContent='未接続'
+}
+if(connected){
+ const shade=document.createElement('div')
+ shade.style.cssText='position:fixed;inset:0;pointer-events:none;background:black;z-index:30'
+ document.body.append(shade)
+ function dim(){
+  const [h,m]=time().split(':').map(Number)
+  const min=h*60+m
+  shade.style.opacity=.42*Math.min(1,Math.max(0,(min-1320)/30,(360-min)/30))
+ }
+ dim();setInterval(dim,60000)
+ const draft=document.createElement('button')
+ draft.hidden=true
+ draft.style.cssText='position:fixed;top:12%;z-index:12;padding:1em;background:#125365;border-radius:1em'
+ document.body.append(draft)
+ async function checkDraft(first){
+  try{
+   const res=await fetch('https://horizon-home-proxy.hissy5599.workers.dev/note-draft')
+   if(!res.ok)return
+   const d=await res.json()
+   if(!d?.id)return
+   if(first){localStorage.setItem('noteDraftSeenId',d.id);return}
+   if(localStorage.getItem('noteDraftSeenId')===String(d.id))return
+   draft.textContent='noteの下書きができました　'+d.title
+   draft.hidden=false
+   draft.onclick=()=>{
+    localStorage.setItem('noteDraftSeenId',d.id)
+    draft.hidden=true
+    window.open(/^https:\/\/note\.com\//.test(d.url)?d.url:'https://note.com/','_blank','noopener,noreferrer')
+   }
+  }catch{}
+ }
+ checkDraft(true);setInterval(()=>checkDraft(false),900000)
+}
