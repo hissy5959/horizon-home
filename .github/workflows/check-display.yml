@@ -22,16 +22,9 @@ jobs:
             let info='HTTP '+r.status
             if(r.ok){
               const src=[...(await r.formData()).values()][0]
-              info+=' channels='+(src.match(/tvChannel[0-9]+:/g)||[]).length+' volume='+src.includes('tvVolumeUp:')
-              info+=" learned="+src.split("commandType:'customize'").length.toString().replace(/^\d+$/,v=>Number(v)-1)
-              const query=src.match(/fetcher\(DASHBOARD_SOURCE\+['"]([?a-zA-Z0-9_=.-]+)['"]\+/)
-              const live=(await (await get('/deployments')).json()).result.deployments[0].versions
-              const github='https://raw.githubusercontent.com/hissy5959/horizon-home/main/dashboard.html'
-              const res=await fetch(github+(query?query[1]:'?v=')+Math.floor(Date.now()/60000),{cache:'no-store',redirect:'error'})
-              const html=await res.text()
-              const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-              const valid=res.ok&&html.length<250000&&html.includes('<!-- HORIZON HOME: private worker dashboard source v1 -->')&&scripts.length===1
-              info+=' active='+live[0].version_id+' query='+!!query+' accepted='+valid+' V2='+html.includes('HORIZON HOME V2')+' digest='+require('crypto').createHash('sha256').update(html).digest('hex')
+              const lines=src.split('\n')
+              const i=lines.findIndex(l=>l.includes('const id=resolveDevice(action'))
+              info+=' '+lines.slice(i-5,i+5).concat(lines.filter(l=>l.length<180&&/setTimeout|sleep\(|await delay|await fetcher\(|function sbRequest|const list=await sbRequest/.test(l))).filter(l=>l.length<300).map(l=>l.replace(/['"][^'"]*['"]/g,v=>["'/devices'","'GET'","'POST'"].includes(v)?v:'Q').replace(/[\w-]{24,}/g,'_').trim()).join(' ')
             }
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
           })()
