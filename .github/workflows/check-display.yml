@@ -22,14 +22,8 @@ jobs:
             let info='HTTP '+r.status
             if(r.ok){
               const src=[...(await r.formData()).values()][0]
-              const query=src.match(/fetcher\(DASHBOARD_SOURCE\+['"]([?a-zA-Z0-9_=.-]+)['"]\+/)
-              const live=(await (await get('/deployments')).json()).result.deployments[0].versions
-              const github='https://raw.githubusercontent.com/hissy5959/horizon-home/main/dashboard.html'
-              const res=await fetch(github+(query?query[1]:'?v=')+Math.floor(Date.now()/60000),{cache:'no-store',redirect:'error'})
-              const html=await res.text()
-              const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-              const valid=res.ok&&html.length<250000&&html.includes('<!-- HORIZON HOME: private worker dashboard source v1 -->')&&scripts.length===1
-              info+=' active='+live[0].version_id+' query='+!!query+' accepted='+valid+' V2='+html.includes('HORIZON HOME V2')+' digest='+require('crypto').createHash('sha256').update(html).digest('hex')
+              const lines=src.split('\n').filter(l=>l.length<1200&&/tvOn|lightOn|airconOn|commandType|\.command\b|\.parameter\b|switchbot.com|sceneId|tv[A-Z]/.test(l))
+              info+=' '+lines.map(l=>l.replace(/['"]([^'"]*)['"]/g,(m,v)=>/^(tv\w+|light\w+|aircon\w+|turnOn|turnOff|default|command|customize|TV|Light|Air Conditioner)$/.test(v)?v:'_').replace(/[a-zA-Z0-9]{10,}/g,'_').trim()).join(' ').slice(0,800)
             }
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
           })()
