@@ -38,6 +38,14 @@ with sync_playwright() as p:
  a.locator('.controls button').first.click()
  a.wait_for_timeout(250);assert a.evaluate('!busy')
  assert posts==['lightOn','lightOff','airconOn','airconOff','tvOn'],posts
+ # Simulate real taps that ignore aria-disabled, including after closing.
+ a.evaluate("for(let i=0;i<8;i++)el('.controls button:last-child').click()")
+ a.wait_for_timeout(600)
+ a.evaluate("el('.controls button:last-child').click();remote.close();remote.showModal()")
+ a.wait_for_timeout(550)
+ assert len(posts)==5 and a.locator('.controls button').first.is_disabled()
+ a.wait_for_timeout(500)
+ assert len(posts)==5 and a.locator('.controls button').first.is_enabled()
  for name in ['音量 ＋','音量 −','CH ＋','CH −']+[str(n)+'チャンネル' for n in range(1,13)]:
   a.get_by_role('button',name=name,exact=True).click()
   a.wait_for_timeout(120)

@@ -30,6 +30,9 @@ dialog button:active{background:#a7ede3;color:#143446}
 #tv{font-size:min(2.45dvh,3.8vw,18px);width:min(94vw,84dvh,510px)}
 #tv .learned{position:relative}
 #tv .learned:after{content:'';position:absolute;right:.42em;top:.42em;width:.34em;height:.34em;background:#ffdc8f;border-radius:50%}
+#tv.waiting :is(#keys,.controls) button{opacity:.48;cursor:wait}
+#tv :is(#keys,.controls) button{touch-action:manipulation}
+#tv.waiting #status:empty:after{content:'しばらくお待ちください'}
 #tv button:active{filter:brightness(1.4)}
 #closeTV{width:2em;height:2em;border-radius:50%}
 
@@ -161,6 +164,7 @@ function panel(g){
    if(g===2)b.innerHTML='<span aria-hidden="true">'+icons[i]+'</span>'
    b.append(String(text));return b
  }))
+ updateTvLock()
  document.querySelector('#status').textContent=connected?'● 同名の学習ボタンが必要です':'操作見本　・　実機への送信なし'
 }
 remote.onclick=e=>{

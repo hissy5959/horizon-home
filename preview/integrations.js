@@ -52,6 +52,46 @@ const tvKeys={...learnedKeys,'CH ＋':'tvNext','CH −':'tvPrev','音量 ＋':'t
 for(let i=1;i<=12;i++)tvKeys[i+'チャンネル']='tvChannel'+i
 const allowed=new Set([...Object.values(tvKeys),'lightOn','lightOff','airconOn','airconOff','tvOn'])
 let busy=false
+// Never queue TV operations. Require a quiet interval after the response
+// and after the last tap in a burst, even across tab changes.
+let tvPending=false, tvReadyAt=0, tvTimer
+const tvQuietMs=900
+function updateTvLock(){
+ clearTimeout(tvTimer)
+ const delay=tvReadyAt-performance.now()
+ const locked=tvPending||delay>0
+ remote.classList.toggle('waiting',locked)
+ remote.querySelectorAll('#keys button,.controls button').forEach(btn=>{
+  if(locked)btn.setAttribute('aria-disabled','true')
+  else btn.removeAttribute('aria-disabled')
+ })
+ if(locked&&!tvPending)tvTimer=setTimeout(updateTvLock,Math.ceil(delay))
+}
+function quietTv(){
+ tvReadyAt=performance.now()+tvQuietMs
+ updateTvLock()
+}
+function eventClock(e){
+ return e.timeStamp>1e12?e.timeStamp-performance.timeOrigin:e.timeStamp
+}
+const pressedAt=new WeakMap()
+remote.addEventListener('pointerdown',e=>{
+ const key=e.target.closest('#keys button,.controls button')
+ if(!connected||!key)return
+ pressedAt.set(key,eventClock(e))
+ if(tvPending||eventClock(e)<tvReadyAt)quietTv()
+},true)
+remote.addEventListener('click',e=>{
+ const key=e.target.closest('#keys button,.controls button')
+ if(!connected||!key)return
+ const at=e.detail&&pressedAt.has(key)?pressedAt.get(key):eventClock(e)
+ pressedAt.delete(key)
+ if(tvPending||at<tvReadyAt||performance.now()-at>1200||document.hidden){
+  e.stopImmediatePropagation()
+  e.preventDefault()
+  quietTv()
+ }
+},true)
 function feedback(text){
  const target=remote.open?el('#status'):el('#notice')
  target.textContent=text
@@ -68,6 +108,12 @@ async function command(action,label,apply=()=>{}){
  if(!allowed.has(action))return feedback(label+' は未接続です')
  const custom=Object.values(learnedKeys).includes(action)
  if(action==='tvRecord'&&!confirm('テレビに録画開始の命令を送りますか？'))return
+ const isTv=action.startsWith('tv')
+ if(isTv){
+  if(tvPending||performance.now()<tvReadyAt)return
+  tvPending=true
+  updateTvLock()
+ }
  busy=true
  const started=performance.now()
  const duration=()=>((performance.now()-started)/1000).toFixed(1)+'秒'
@@ -85,7 +131,10 @@ async function command(action,label,apply=()=>{}){
   apply()
   feedback(label+' '+duration()+(custom?'　学習キー送信済み（反応は未確認）':' 送信済み（状態未確認）'))
  }catch{feedback('結果不明。実機を確認してください')}
- finally{clearTimeout(timer);busy=false}
+ finally{
+  clearTimeout(timer);busy=false
+  if(isTv){tvPending=false;quietTv()}
+ }
 }
 function light(){
  const next=connected?(devices[0]===0?2:0):(devices[0]+1)%3
