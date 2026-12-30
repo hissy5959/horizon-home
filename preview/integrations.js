@@ -69,6 +69,8 @@ async function command(action,label,apply=()=>{}){
  const custom=Object.values(learnedKeys).includes(action)
  if(action==='tvRecord'&&!confirm('テレビに録画開始の命令を送りますか？'))return
  busy=true
+ const started=performance.now()
+ const duration=()=>((performance.now()-started)/1000).toFixed(1)+'秒'
  feedback(label+' 送信中')
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),24000)
  try{
@@ -76,12 +78,12 @@ async function command(action,label,apply=()=>{}){
   if(r.status===401){location.replace('/setup');return}
   const d=await r.json()
   if(!r.ok||!d.ok||d.action!==action){
-   if(custom)return feedback('送信未確認　学習名「'+label+'」を確認してください')
+   if(custom)return feedback('送信未確認　学習名「'+(action==='tvOK'?'OK':label)+'」を確認してください')
    throw Error()
   }
   if(d.mode==='dry-run')return feedback('テスト成功（未送信）')
   apply()
-  feedback(label+(custom?'　学習キー送信済み（反応は未確認）':' 送信済み（状態未確認）'))
+  feedback(label+' '+duration()+(custom?'　学習キー送信済み（反応は未確認）':' 送信済み（状態未確認）'))
  }catch{feedback('結果不明。実機を確認してください')}
  finally{clearTimeout(timer);busy=false}
 }

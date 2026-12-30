@@ -50,6 +50,7 @@ with sync_playwright() as p:
    label=btn.get_attribute('data-name') or btn.inner_text()
    btn.click()
    a.wait_for_timeout(150)
+   assert '秒' in a.locator('#status').inner_text()
    assert posts[-1]==expected[label],(label,posts[-1])
  assert len(posts)==43 and set(posts[21:])==set(expected.values())
  a.locator('#closeTV').click()
