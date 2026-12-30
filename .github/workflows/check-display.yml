@@ -22,8 +22,10 @@ jobs:
             let info='HTTP '+r.status
             if(r.ok){
               const src=[...(await r.formData()).values()][0]
-              const lines=src.split('\n').filter(l=>l.length<500&&/tvOn:|ACTIONS|commandType|rateLimit|body.action|\.action\)|cooldown/.test(l))
-              info+=' '+lines.map(l=>l.replace(/envName:\s*['"][^'"]+['"]/g,'envName:_').replace(/['"][^'"]{18,}['"]/g,'_').replace(/[a-zA-Z0-9]{14,}/g,'_').trim()).join(' ').slice(0,840)
+              const lines=src.split('\n')
+              const idx=lines.findIndex(l=>l.includes('Object.keys(ACTIONS)'))
+              info+=' '+lines.slice(idx-4,idx+11).filter(l=>l.length<220).map(l=>l.replace(/['"][^'"]*['"]/g,'_').trim()).join(' ')
+              info+=' '+lines.filter(l=>l.length<200&&/\baction\b/.test(l)&&/cfg|\[action\]|resolve/.test(l)).map(l=>l.replace(/['"][^'"]*['"]/g,'_').trim()).join(' ')
             }
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
           })()
