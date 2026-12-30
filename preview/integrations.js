@@ -52,8 +52,7 @@ const tvKeys={...learnedKeys,'CH ＋':'tvNext','CH −':'tvPrev','音量 ＋':'t
 for(let i=1;i<=12;i++)tvKeys[i+'チャンネル']='tvChannel'+i
 const allowed=new Set([...Object.values(tvKeys),'lightOn','lightOff','airconOn','airconOff','tvOn'])
 let busy=false
-// Never queue TV operations. Require a quiet interval after the response
-// and after the last tap in a burst, even across tab changes.
+// Drop blocked taps without moving the fixed post-response deadline.
 let tvPending=false, tvReadyAt=0, tvTimer
 const tvQuietMs=900
 function updateTvLock(){
@@ -79,7 +78,7 @@ remote.addEventListener('pointerdown',e=>{
  const key=e.target.closest('#keys button,.controls button')
  if(!connected||!key)return
  pressedAt.set(key,eventClock(e))
- if(tvPending||eventClock(e)<tvReadyAt)quietTv()
+
 },true)
 remote.addEventListener('click',e=>{
  const key=e.target.closest('#keys button,.controls button')
@@ -89,7 +88,10 @@ remote.addEventListener('click',e=>{
  if(tvPending||at<tvReadyAt||performance.now()-at>1200||document.hidden){
   e.stopImmediatePropagation()
   e.preventDefault()
-  quietTv()
+  const status=el('#status')
+  status.dataset.skipped='true'
+  clearTimeout(status.skippedTimer)
+  status.skippedTimer=setTimeout(()=>delete status.dataset.skipped,1200)
  }
 },true)
 function feedback(text){
@@ -111,20 +113,23 @@ async function command(action,label,apply=()=>{}){
  const isTv=action.startsWith('tv')
  if(isTv){
   if(tvPending||performance.now()<tvReadyAt)return
+  delete el("#status").dataset.skipped
   tvPending=true
   updateTvLock()
  }
  busy=true
  const started=performance.now()
  const duration=()=>((performance.now()-started)/1000).toFixed(1)+'秒'
+ const pendingText=()=>feedback(label+'　応答待ち '+duration())
  feedback(label+' 送信中')
+ const progress=isTv?setInterval(pendingText,1000):null
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),24000)
  try{
   const r=await fetch('/device/control',{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({action})})
   if(r.status===401){location.replace('/setup');return}
   const d=await r.json()
   if(!r.ok||!d.ok||d.action!==action){
-   if(custom)return feedback('送信未確認　学習名「'+(action==='tvOK'?'OK':label)+'」を確認してください')
+   if(custom)return feedback('送信未確認　学習名「'+(action==='tvOK'?'OK':action==='tvDtv'?'地上D':label)+'」を確認してください')
    throw Error()
   }
   if(d.mode==='dry-run')return feedback('テスト成功（未送信）')
@@ -132,7 +137,7 @@ async function command(action,label,apply=()=>{}){
   feedback(label+' '+duration()+(custom?'　学習キー送信済み（反応は未確認）':' 送信済み（状態未確認）'))
  }catch{feedback('結果不明。実機を確認してください')}
  finally{
-  clearTimeout(timer);busy=false
+  clearInterval(progress);clearTimeout(timer);busy=false
   if(isTv){tvPending=false;quietTv()}
  }
 }

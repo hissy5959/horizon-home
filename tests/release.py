@@ -40,11 +40,11 @@ with sync_playwright() as p:
  assert posts==['lightOn','lightOff','airconOn','airconOff','tvOn'],posts
  # Simulate real taps that ignore aria-disabled, including after closing.
  a.evaluate("for(let i=0;i<8;i++)el('.controls button:last-child').click()")
- a.wait_for_timeout(600)
+ a.wait_for_timeout(200)
  a.evaluate("el('.controls button:last-child').click();remote.close();remote.showModal()")
- a.wait_for_timeout(550)
+ assert a.locator('#status').get_attribute('data-skipped')=='true'
  assert len(posts)==5 and a.locator('.controls button').first.is_disabled()
- a.wait_for_timeout(500)
+ a.wait_for_timeout(650)
  assert len(posts)==5 and a.locator('.controls button').first.is_enabled()
  for name in ['音量 ＋','音量 −','CH ＋','CH −']+[str(n)+'チャンネル' for n in range(1,13)]:
   a.get_by_role('button',name=name,exact=True).click()

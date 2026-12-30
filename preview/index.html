@@ -32,7 +32,8 @@ dialog button:active{background:#a7ede3;color:#143446}
 #tv .learned:after{content:'';position:absolute;right:.42em;top:.42em;width:.34em;height:.34em;background:#ffdc8f;border-radius:50%}
 #tv.waiting :is(#keys,.controls) button{opacity:.48;cursor:wait}
 #tv :is(#keys,.controls) button{touch-action:manipulation}
-#tv.waiting #status:empty:after{content:'しばらくお待ちください'}
+#status[data-skipped]::after{content:'　追加操作は未送信';color:#ffdc8f}
+#tv.waiting #status:not([data-skipped]):empty:after{content:'しばらくお待ちください'}
 #tv button:active{filter:brightness(1.4)}
 #closeTV{width:2em;height:2em;border-radius:50%}
 
