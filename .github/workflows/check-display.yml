@@ -1,4 +1,4 @@
-name: Check dashboard delivery
+name: Allow V2 media on the dashboard
 on:
   push:
     branches: [check-dashboard-source]
@@ -21,15 +21,43 @@ jobs:
             const r=await get('')
             let info='HTTP '+r.status
             if(r.ok){
-              const form=await r.formData()
-              for(const [key,file] of form){
-                info+=' '+(typeof file==='string'?'metadata':file.type)
-                info+=' '+(key.match(/^[a-zA-Z0-9_.-]\{1,40\}$/)||['module'])[0]
-                const s=typeof file==='string'?file:await file.text()
-                info+=' '+s.split('\n').filter(l=>l.length<2000&&/img-src|media-src|connect-src|referrer-policy/i.test(l)).map(l=>l.replace(/.*?(img-src)/,'$1').slice(0,380).replace(/[A-Za-z0-9_-]{35,}/g,'X')).join(' ')
+              const base='449d000b-666c-4990-978f-7177a6b57335'
+              const live=async()=> (await (await get('/deployments')).json()).result.deployments[0].versions
+              const check=async()=>{const v=await live();if(v.length!==1||v[0].version_id!==base)throw Error('changed')}
+              const version=async id=>(await (await get('/versions/'+id)).json()).result.resources
+              const apply=async()=>{
+                await check()
+                const before=await version(base)
+                const parts=[...(await r.formData()).entries()]
+                if(parts.length!==1)return 'unexpected modules'
+                const [key,body]=parts[0]
+                const source=typeof body==='string'?body:await body.text()
+                if(!source.includes('export default')||!source.includes('private worker dashboard'))return 'module mismatch'
+                const assets='https://hissy5959.github.io/horizon-home/preview/assets/'
+                const news='https://horizon-news-image.hissy5599.workers.dev'
+                const original="img-src 'self' https://images.unsplash.com data:; connect-src 'self' "
+                if(source.split(original).length!==2)return 'policy mismatch'
+                const policy="img-src 'self' https://images.unsplash.com data: "+assets+" https://news-pctr.c.yimg.jp; media-src "+assets+"; connect-src 'self' "+news+" "
+                const updated=source.replace(original,policy)
+                const metadata={main_module:key,compatibility_date:before.script_runtime.compatibility_date,bindings:before.bindings.map(({name})=>({name,type:'inherit'}))}
+                const form=new FormData()
+                form.append('metadata',JSON.stringify(metadata))
+                form.append(key,new Blob([updated],{type:'application/javascript+module'}),key)
+                const post=async(path,data)=>{
+                  const res=await fetch(url+path,{method:'POST',headers:{Authorization:'Bearer '+process.env.TOKEN,...(typeof data==='string'?{'Content-Type':'application/json'}:{})},body:data,redirect:'error'})
+                  const json=await res.json()
+                  if(!res.ok||!json.success)throw Error('API '+res.status+' '+json.errors.map(e=>Number(e.code)).join(','))
+                  return json.result
+                }
+                const created=await post('/versions',form)
+                const after=await version(created.id)
+                const signature=v=>JSON.stringify(v.bindings.map(b=>b.type+':'+b.name).sort())
+                if(signature(before)!==signature(after)||before.script_runtime.compatibility_date!==after.script_runtime.compatibility_date)return 'preservation check failed'
+                await check()
+                await post('/deployments',JSON.stringify({strategy:'percentage',versions:[{version_id:created.id,percentage:100}]}))
+                return 'deployed '+created.id
               }
-              const version=(await (await get('/versions/449d000b-666c-4990-978f-7177a6b57335')).json()).result
-              if(version)info+=' '+Object.keys(version.resources)+' '+version.resources.bindings.map(b=>b.type)+' '+Object.keys(version.resources.script_runtime||{})
+              try{info+=' '+await apply()}catch(e){info+=' '+(/^API [0-9 ,]+$/.test(e.message)?e.message:'stopped')}
             }
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
           })()
