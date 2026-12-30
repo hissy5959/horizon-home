@@ -1,0 +1,43 @@
+name: Check dashboard delivery
+on:
+  push:
+    branches: [check-dashboard-source]
+permissions: {}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    outputs:
+      info: ${{ steps.read.outputs.info }}
+    steps:
+      - id: read
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node <<'JS'
+          (async()=>{
+            const url='https://api.cloudflare.com/client/v4/accounts/'+process.env.ACCOUNT+'/workers/scripts/horizon-home-control-test'
+            const get=path=>fetch(url+path,{headers:{Authorization:'Bearer '+process.env.TOKEN},redirect:'error'})
+            const r=await get('')
+            let info='HTTP '+r.status
+            if(r.ok){
+              const s=await r.text()
+              for(const mark of ['github.io','raw.githubusercontent','dashboard.html','private worker dashboard','<!DOCTYPE html>','HORIZON HOME test','HORIZON HOME V2','/device/control','/dashboard','ASSETS.fetch','atob(','export default','addEventListener(']){
+                info+=' '+mark+'='+s.split(mark).length.toString().replace(/^\d+$/,v=>Number(v)-1)
+              }
+              info+=' multipart='+r.headers.get('content-type').includes('multipart')
+              const cfg=await get('/settings')
+              if(cfg.ok){
+                const d=(await cfg.json()).result
+                info+=' settings='+Object.keys(d).filter(k=>/^[a-z_]+$/.test(k)).join(',')
+              }
+            }
+            require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
+          })()
+          JS
+  result:
+    needs: inspect
+    name: ${{ needs.inspect.outputs.info }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo Checked
