@@ -33,9 +33,9 @@ jobs:
                 const [key,body]=parts[0]
                 const source=typeof body==='string'?body:await body.text()
                 if(!source.includes('export default')||!source.includes('private worker dashboard'))return 'module mismatch'
-                const key=/tvDtv:\s*\{[^{}\n]*command:"地デジ", commandType:'customize'/
-                if(!key.test(source))return 'mapping mismatch'
-                const updated=source.replace(key,m=>m.replace('"地デジ"','"地上D"'))
+                const dtvPattern=/tvDtv:\s*\{[^{}\n]*command:"地デジ", commandType:'customize'/
+                if(!dtvPattern.test(source))return 'mapping mismatch'
+                const updated=source.replace(dtvPattern,m=>m.replace('"地デジ"','"地上D"'))
                 if(updated.replace('command:"地上D"','command:"地デジ"')!==source)return 'unexpected diff'
                 const metadata={main_module:key,compatibility_date:before.script_runtime.compatibility_date,bindings:before.bindings.map(({name})=>({name,type:'inherit'}))}
                 const form=new FormData()
