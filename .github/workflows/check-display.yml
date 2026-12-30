@@ -21,11 +21,15 @@ jobs:
             const r=await get('')
             let info='HTTP '+r.status
             if(r.ok){
-              const s=await r.text()
-              const lines=s.split('\n')
-              info+=' '+lines.filter(l=>l.length<2000&&/img-src|media-src|connect-src|horizon-news-image|referrer-policy|script-src/i.test(l)).map(l=>l.match(/(img-src|media-src|connect-src|script-src|referrer-policy|unsafe-inline|https:\/\/[a-z0-9.-]+|https:|data:|blob:)/ig)?.join(' ')).join(' ')
-              const v=await get('/deployments')
-              if(v.ok)info+=' versions='+JSON.stringify((await v.json()).result.deployments[0].versions)
+              const form=await r.formData()
+              for(const [key,file] of form){
+                info+=' '+(typeof file==='string'?'metadata':file.type)
+                if(typeof file==='string')continue
+                const s=await file.text()
+                info+=' '+s.split('\n').filter(l=>l.length<2000&&/img-src|media-src|connect-src|referrer-policy/i.test(l)).map(l=>l.replace(/.*?(img-src)/,'$1').slice(0,380).replace(/[A-Za-z0-9_-]{35,}/g,'X')).join(' ')
+              }
+              const version=(await (await get('/versions/449d000b-666c-4990-978f-7177a6b57335')).json()).result
+              if(version)info+=' '+Object.keys(version.resources)+' '+version.resources.bindings.map(b=>b.type)+' '+Object.keys(version.resources.script_runtime||{})
             }
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
           })()
