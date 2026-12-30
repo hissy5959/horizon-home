@@ -1,4 +1,4 @@
-name: Verify dashboard source compatibility
+name: Match DTV button label on the existing TV
 on:
   push:
     branches: [check-dashboard-source]
@@ -21,18 +21,41 @@ jobs:
             const r=await get('')
             let info='HTTP '+r.status
             if(r.ok){
-              const src=[...(await r.formData()).values()][0]
-              info+=' channels='+(src.match(/tvChannel[0-9]+:/g)||[]).length+' volume='+src.includes('tvVolumeUp:')
-              info+=" learned="+src.split("commandType:'customize'").length.toString().replace(/^\d+$/,v=>Number(v)-1)
-              info+=" cache="+src.includes("remoteIdCache.get(env)")+" OK="+src.includes('command:"OK"')
-              const query=src.match(/fetcher\(DASHBOARD_SOURCE\+['"]([?a-zA-Z0-9_=.-]+)['"]\+/)
-              const live=(await (await get('/deployments')).json()).result.deployments[0].versions
-              const github='https://raw.githubusercontent.com/hissy5959/horizon-home/main/dashboard.html'
-              const res=await fetch(github+(query?query[1]:'?v=')+Math.floor(Date.now()/60000),{cache:'no-store',redirect:'error'})
-              const html=await res.text()
-              const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-              const valid=res.ok&&html.length<250000&&html.includes('<!-- HORIZON HOME: private worker dashboard source v1 -->')&&scripts.length===1
-              info+=' active='+live[0].version_id+' query='+!!query+' accepted='+valid+' V2='+html.includes('HORIZON HOME V2')+' digest='+require('crypto').createHash('sha256').update(html).digest('hex')
+              const base='44444dd4-188b-4f74-9381-1c98f013df36'
+              const live=async()=> (await (await get('/deployments')).json()).result.deployments[0].versions
+              const check=async()=>{const v=await live();if(v.length!==1||v[0].version_id!==base)throw Error('changed')}
+              const version=async id=>(await (await get('/versions/'+id)).json()).result.resources
+              const apply=async()=>{
+                await check()
+                const before=await version(base)
+                const parts=[...(await r.formData()).entries()]
+                if(parts.length!==1)return 'unexpected modules'
+                const [key,body]=parts[0]
+                const source=typeof body==='string'?body:await body.text()
+                if(!source.includes('export default')||!source.includes('private worker dashboard'))return 'module mismatch'
+                const key=/tvDtv:\s*\{[^{}\n]*command:"地デジ", commandType:'customize'/
+                if(!key.test(source))return 'mapping mismatch'
+                const updated=source.replace(key,m=>m.replace('"地デジ"','"地上D"'))
+                if(updated.replace('command:"地上D"','command:"地デジ"')!==source)return 'unexpected diff'
+                const metadata={main_module:key,compatibility_date:before.script_runtime.compatibility_date,bindings:before.bindings.map(({name})=>({name,type:'inherit'}))}
+                const form=new FormData()
+                form.append('metadata',JSON.stringify(metadata))
+                form.append(key,new Blob([updated],{type:'application/javascript+module'}),key)
+                const post=async(path,data)=>{
+                  const res=await fetch(url+path,{method:'POST',headers:{Authorization:'Bearer '+process.env.TOKEN,...(typeof data==='string'?{'Content-Type':'application/json'}:{})},body:data,redirect:'error'})
+                  const json=await res.json()
+                  if(!res.ok||!json.success)throw Error('API '+res.status+' '+json.errors.map(e=>Number(e.code)).join(','))
+                  return json.result
+                }
+                const created=await post('/versions',form)
+                const after=await version(created.id)
+                const signature=v=>JSON.stringify(v.bindings.map(b=>b.type+':'+b.name).sort())
+                if(signature(before)!==signature(after)||before.script_runtime.compatibility_date!==after.script_runtime.compatibility_date)return 'preservation check failed'
+                await check()
+                await post('/deployments',JSON.stringify({strategy:'percentage',versions:[{version_id:created.id,percentage:100}]}))
+                return 'deployed '+created.id
+              }
+              try{info+=' '+await apply()}catch(e){info+=' '+(/^API [0-9 ,]+$/.test(e.message)?e.message:'stopped')}
             }
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
           })()
