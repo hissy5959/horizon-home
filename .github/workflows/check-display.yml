@@ -22,14 +22,13 @@ jobs:
             let info='HTTP '+r.status
             if(r.ok){
               const s=await r.text()
-              for(const mark of ['github.io','raw.githubusercontent','dashboard.html','private worker dashboard','<!DOCTYPE html>','HORIZON HOME test','HORIZON HOME V2','/device/control','/dashboard','ASSETS.fetch','atob(','export default','addEventListener(']){
-                info+=' '+mark+'='+s.split(mark).length.toString().replace(/^\d+$/,v=>Number(v)-1)
-              }
-              info+=' multipart='+r.headers.get('content-type').includes('multipart')
-              const cfg=await get('/settings')
-              if(cfg.ok){
-                const d=(await cfg.json()).result
-                info+=' settings='+Object.keys(d).filter(k=>/^[a-z_]+$/.test(k)).join(',')
+              const src=s.slice(s.indexOf('export default')-1)
+              for(const m of ['private worker dashboard','raw.githubusercontent','github.io','dashboard.html','HORIZON HOME test']){
+                for(const hit of s.matchAll(new RegExp(m.replaceAll('.','\\.'),'g'))){
+                  const line=s.slice(s.lastIndexOf('\n',hit.index-1)+1,s.indexOf('\n',hit.index))
+                  const clean=line.replace(/(https?:[^ "'`]+)/g,v=>v.split('?')[0]).replace(/\b(?!hissy5959|horizon|home|dashboard|html|github|raw|githubusercontent|com|io|main|master|private|worker|includes|startsWith|HORIZON|HOME|test|SwitchBot|source|v1|https|if|return|const|fetch|await|env|indexOf|true|false|text|body|length|DOCTYPE|startsWith|trim|ok|response|new|URL)\w+/gi,'_')
+                  info+=' '+(line.length>350?'long':clean.slice(0,160))
+                }
               }
             }
             require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'info='+info+'\n')
