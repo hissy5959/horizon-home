@@ -37,17 +37,17 @@ jobs:
                 const send=source.match(old)?.[1]
                 if(!send||source.includes('remoteIdCache'))return 'route mismatch'
                 const helpers=`
-const remoteIdCache=new WeakMap()
-async function getTarget(action,env,fetcher){
-  const tv=action.startsWith('tv')
-  const entry=tv&&remoteIdCache.get(env)
-  if(entry&&entry.until>Date.now())return entry.id
-  const list=await sbRequest('/devices','GET',env,fetcher)
-  const id=resolveDevice(action,env,list)
-  if(tv&&id)remoteIdCache.set(env,{id,until:Date.now()+300000})
-  return id
-}
-`
+              const remoteIdCache=new WeakMap()
+              async function getTarget(action,env,fetcher){
+                const tv=action.startsWith('tv')
+                const entry=tv&&remoteIdCache.get(env)
+                if(entry&&entry.until>Date.now())return entry.id
+                const list=await sbRequest('/devices','GET',env,fetcher)
+                const id=resolveDevice(action,env,list)
+                if(tv&&id)remoteIdCache.set(env,{id,until:Date.now()+300000})
+                return id
+              }
+              `
                 const command=`const id=await getTarget(action,env,fetcher);
                   try { ${send} } catch (error) {
                     if(action.startsWith('tv'))remoteIdCache.delete(env)
