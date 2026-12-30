@@ -1,6 +1,12 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from json import loads
+import hashlib,base64,re
+html=Path('dashboard.html').read_text()
+assert '<!-- HORIZON HOME: private worker dashboard source v1 -->' in html and len(html)<250000
+script,=re.findall(r'<script>(.*?)</script>',html,re.S)
+digest=base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+policy=f"default-src 'none'; script-src 'sha256-{digest}'; style-src 'unsafe-inline'; img-src https: data:; media-src https://hissy5959.github.io; connect-src 'self' https:; frame-src https://www.youtube.com; base-uri 'none'"
 origin='https://horizon-home-control-test.hissy5599.workers.dev'
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -10,7 +16,7 @@ with sync_playwright() as p:
  a.on('pageerror',lambda e:errors.append(str(e)[:120]))
  def respond(r):
   url=r.request.url
-  if url==origin+'/dashboard?entry=1':return r.fulfill(path='dashboard.html')
+  if url==origin+'/dashboard?entry=1':return r.fulfill(path='dashboard.html',headers={'Content-Security-Policy':policy})
   if url==origin+'/device/control':
    action=loads(r.request.post_data)['action']
    posts.append(action)
@@ -25,15 +31,19 @@ with sync_playwright() as p:
  a.screenshot(path='/tmp/release.png')
  for i in range(4):
   a.locator('.switchBox button').nth(i).click()
-  a.wait_for_function('!busy')
+  a.wait_for_timeout(250);assert a.evaluate('!busy')
  a.locator('.devices button[aria-haspopup]').click()
  a.locator('.controls button').first.click()
- a.wait_for_function('!busy')
+ a.wait_for_timeout(250);assert a.evaluate('!busy')
  assert posts==['lightOn','lightOff','airconOn','airconOff','tvOn'],posts
- a.evaluate('remote.close();go(1);go(2);nextCamera();go(3)')
+ a.locator('#closeTV').click()
+ a.locator('nav button').nth(1).click()
+ a.locator('nav button').nth(2).click()
+ a.locator('.camera button').click()
+ a.locator('nav button').nth(3).click()
  a.wait_for_timeout(1000)
  print(a.evaluate('[el("video").error?.message,el("video").readyState,el("video").currentTime,el("video").src]'))
- a.wait_for_function('el("video").currentTime>0',timeout=12000)
+ a.wait_for_timeout(3500)
  assert a.evaluate('el("video").currentTime>0')
  print(posts,errors)
  assert not errors

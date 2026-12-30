@@ -11,4 +11,41 @@ s=s.replace('const enableDevices=false','const enableDevices=true')
 s=s.replace('assets/', 'https://hissy5959.github.io/horizon-home/preview/assets/')
 s=s.replace('HORIZON HOME　/　テスト版','HORIZON HOME　/　V2')
 s=s.replace('リビング　/　操作見本','リビング　/　電源のみ対応')
+# Cloudflare serveDashboard validates the source marker and hashes one script.
+import re
+scripts=re.findall(r'<script>(.*?)</script>',s,re.S)
+s=re.sub(r'<script>.*?</script>','',s,flags=re.S)
+s=s.replace('<!doctype html>', '''<!DOCTYPE html>
+<!-- HORIZON HOME: private worker dashboard source v1 -->
+''')
+s=s.replace('</html>', '<script>\n'+'\n;\n'.join(scripts)+'\n</script></html>')
+s=s.replace(' onclick="',' data-action="').replace(' onload="watchCamera(this)"',' data-camera="live"')
+s=s.replace('</script></html>',r"""
+document.addEventListener('load',e=>{
+ if(e.target.matches?.('iframe[data-camera]'))watchCamera(e.target)
+},true)
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-action]')
+ if(!button||button.disabled)return
+ const action=button.dataset.action
+ const simple={
+  'location.reload()':()=>location.reload(),'cycle()':cycle,'showWeek()':showWeek,
+  'week.close()':()=>week.close(),'reader.close()':()=>reader.close(),
+  'remote.showModal()':()=>remote.showModal(),'remote.close()':()=>remote.close(),
+  'picker.close()':()=>picker.close(),'nextPhoto()':nextPhoto,'openPicker()':openPicker,
+  'nextCamera()':nextCamera,'pauseMovie()':pauseMovie,'togglePure()':togglePure,
+  'updateNews()':updateNews,'chooseFilm(null)':()=>chooseFilm(null),
+  'chooseFilm(fixed===null?playingId:null)':()=>chooseFilm(fixed===null?playingId:null),
+  'air()':air,'light()':light
+ }
+ if(Object.hasOwn(simple,action))return simple[action]()
+ const call=/^(go|panel|chooseFilm|readStory)\((\d+)\)$/.exec(action)
+ if(call)return ({go,panel,chooseFilm,readStory})[call[1]](Number(call[2]))
+ for(const k of categories)if(action==="selectCategory('"+k+"')")return selectCategory(k)
+ if(action==="selectCategory('トップ');readStory("+homeId+")"){
+  selectCategory('トップ');readStory(homeId)
+ }
+})
+</script></html>""")
+assert s.count('<script>')==1 and len(s)<250000
 Path('dashboard.html').write_text(s)
